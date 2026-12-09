@@ -1,0 +1,3133 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <title>Pork Yield Pro | แอปคำนวณ Yield & ราคาขายสุกร (iPad PWA)</title>
+
+    <!-- iPadOS & iOS Standalone Web App Meta Tags -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Pork Yield Pro">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="theme-color" content="#090d16">
+    <meta name="format-detection" content="telephone=no">
+
+    <!-- Dynamic Apple Touch Icon & PWA Manifest injected via JS on boot -->
+    <link id="apple-touch-icon-link" rel="apple-touch-icon" sizes="180x180" href="">
+    <link id="favicon-link" rel="icon" type="image/png" href="">
+    <link id="pwa-manifest-link" rel="manifest" href="">
+
+    <style>
+        /* =====================================================================
+           1. DESIGN TOKENS & OFFLINE-FIRST SELF-CONTAINED CSS ENGINE
+           ===================================================================== */
+        :root {
+            --bg-app: #f1f5f9;
+            --bg-surface: #ffffff;
+            --bg-surface-2: #f8fafc;
+            --bg-input: #ffffff;
+            --border-color: #cbd5e1;
+            --border-subtle: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #64748b;
+            --crimson-500: #f43f5e;
+            --crimson-600: #e11d48;
+            --crimson-700: #be123c;
+            --crimson-soft: rgba(225, 29, 72, 0.09);
+            --emerald-500: #10b981;
+            --emerald-600: #059669;
+            --emerald-soft: rgba(16, 185, 129, 0.12);
+            --sky-500: #0ea5e9;
+            --sky-600: #0284c7;
+            --amber-500: #f59e0b;
+            --amber-soft: rgba(245, 158, 11, 0.14);
+            --orange-600: #ea580c;
+            --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.06);
+            --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.08);
+            --safe-top: env(safe-area-inset-top, 0px);
+            --safe-bottom: env(safe-area-inset-bottom, 0px);
+            --safe-left: env(safe-area-inset-left, 0px);
+            --safe-right: env(safe-area-inset-right, 0px);
+        }
+
+        html.dark {
+            --bg-app: #060911;
+            --bg-surface: #0f1623;
+            --bg-surface-2: #161f30;
+            --bg-input: #090e17;
+            --border-color: #293548;
+            --border-subtle: #1e293b;
+            --text-primary: #f8fafc;
+            --text-secondary: #cbd5e1;
+            --text-muted: #94a3b8;
+            --crimson-soft: rgba(225, 29, 72, 0.16);
+            --emerald-soft: rgba(16, 185, 129, 0.16);
+            --amber-soft: rgba(245, 158, 11, 0.16);
+            --shadow-sm: 0 2px 6px rgba(0, 0, 0, 0.35);
+            --shadow-md: 0 10px 25px rgba(0, 0, 0, 0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Thonburi", "Sukhumvit Set", "Sarabun", "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            padding-bottom: calc(24px + var(--safe-bottom));
+            padding-left: var(--safe-left);
+            padding-right: var(--safe-right);
+            transition: background-color 0.2s ease, color 0.2s ease;
+            overflow-x: hidden;
+        }
+
+        .tabular-nums {
+            font-variant-numeric: tabular-nums;
+            font-feature-settings: "tnum";
+        }
+
+        /* =====================================================================
+           2. iPAD STANDALONE STICKY HEADER (WITH SAFE-AREA-INSET-TOP)
+           ===================================================================== */
+        .app-header {
+            position: sticky;
+            top: 0;
+            z-index: 40;
+            background: rgba(15, 22, 35, 0.92);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding-top: var(--safe-top);
+            color: #ffffff;
+        }
+
+        html:not(.dark) .app-header {
+            background: rgba(255, 255, 255, 0.92);
+            color: var(--text-primary);
+        }
+
+        .header-inner {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 10px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .brand-wrap {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .brand-logo {
+            width: 44px;
+            height: 44px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #e11d48 0%, #9f1239 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            box-shadow: 0 4px 14px rgba(225, 29, 72, 0.35);
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 17px;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .badge-offline {
+            background: rgba(16, 185, 129, 0.16);
+            color: #10b981;
+            border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+
+        .badge-crimson {
+            background: var(--crimson-soft);
+            color: var(--crimson-500);
+            border: 1px solid rgba(225, 29, 72, 0.3);
+        }
+
+        .brand-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin: 2px 0 0 0;
+        }
+
+        .toolbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        /* =====================================================================
+           3. TOUCH-FIRST IPADOS CONTROLS (MIN-HEIGHT 44PX)
+           ===================================================================== */
+        .btn-touch {
+            min-height: 44px;
+            padding: 0 14px;
+            border-radius: 12px;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface-2);
+            color: var(--text-primary);
+            transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
+            user-select: none;
+        }
+
+        .btn-touch:active {
+            transform: scale(0.97);
+        }
+
+        .btn-touch-icon {
+            width: 44px;
+            padding: 0;
+        }
+
+        .btn-primary-crimson {
+            background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+            color: #ffffff;
+            border: none;
+            box-shadow: 0 4px 14px rgba(225, 29, 72, 0.32);
+        }
+
+        .btn-ipad-install {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff;
+            border: none;
+            box-shadow: 0 4px 12px rgba(2, 132, 199, 0.28);
+        }
+
+        .btn-sm-touch {
+            min-height: 38px;
+            padding: 0 12px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            border: 1px solid var(--border-color);
+            background: var(--bg-surface-2);
+            color: var(--text-primary);
+        }
+
+        .btn-sm-touch:active {
+            transform: scale(0.97);
+        }
+
+        /* Stepper Input Group (- [Input] +) for iPad Butcher Counter */
+        .stepper-box {
+            display: flex;
+            align-items: stretch;
+            background: var(--bg-input);
+            border: 1.5px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+            min-height: 46px;
+        }
+
+        .stepper-box:focus-within {
+            border-color: var(--crimson-600);
+            box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.2);
+        }
+
+        .stepper-btn {
+            width: 42px;
+            min-height: 44px;
+            border: none;
+            background: var(--bg-surface-2);
+            color: var(--text-primary);
+            font-size: 18px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            transition: background-color 0.1s;
+        }
+
+        .stepper-btn:active {
+            background: var(--crimson-600);
+            color: #ffffff;
+        }
+
+        .stepper-input {
+            width: 100%;
+            min-width: 0;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 16px;
+            font-weight: 800;
+            text-align: center;
+            padding: 0 6px;
+            outline: none;
+        }
+
+        /* Table Touch Input & Micro Stepper */
+        .cell-stepper {
+            display: inline-flex;
+            align-items: center;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            height: 40px;
+        }
+
+        .cell-stepper:focus-within {
+            border-color: var(--crimson-600);
+            box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.22);
+        }
+
+        .cell-step-btn {
+            width: 30px;
+            height: 38px;
+            border: none;
+            background: var(--bg-surface-2);
+            color: var(--text-secondary);
+            font-size: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .cell-step-btn:active {
+            background: var(--crimson-600);
+            color: #fff;
+        }
+
+        .cell-input {
+            width: 64px;
+            height: 38px;
+            border: none;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: right;
+            padding: 0 6px;
+            outline: none;
+        }
+
+        .cell-input-wide {
+            width: 76px;
+        }
+
+        .name-input {
+            width: 100%;
+            min-height: 40px;
+            padding: 6px 10px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            outline: none;
+        }
+
+        .name-input:focus {
+            background: var(--bg-input);
+            border-color: var(--crimson-600);
+        }
+
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* =====================================================================
+           4. LAYOUT CONTAINERS, CARDS & RESPONSIVE IPAD GRIDS
+           ===================================================================== */
+        .main-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .section-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .accent-bar {
+            width: 5px;
+            height: 22px;
+            border-radius: 99px;
+            background: var(--crimson-600);
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            margin: 0;
+            color: var(--text-primary);
+        }
+
+        /* Top 2-Column Split on iPad Landscape & Desktop */
+        .top-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        @media (min-width: 1024px) {
+            .top-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        /* SKU Cards 2x2 Grid */
+        .sku-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 640px) {
+            .sku-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .sku-card {
+            min-height: 112px;
+            padding: 14px;
+            border-radius: 14px;
+            border: 1.5px solid var(--border-subtle);
+            background: var(--bg-surface-2);
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .sku-card:active {
+            transform: scale(0.985);
+        }
+
+        .sku-card.active {
+            background: var(--crimson-soft);
+            border-color: var(--crimson-600);
+            box-shadow: 0 0 0 1px var(--crimson-600);
+        }
+
+        .sku-code-tag {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 3px 8px;
+            border-radius: 7px;
+            background: var(--border-subtle);
+            color: var(--text-primary);
+        }
+
+        .sku-card.active .sku-code-tag {
+            background: var(--crimson-600);
+            color: #ffffff;
+        }
+
+        /* Parameter Grids */
+        .param-grid-3 {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+        }
+
+        @media (min-width: 600px) {
+            .param-grid-3 {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .param-box {
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 10px 12px;
+        }
+
+        .param-label {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+
+        /* Split Ratio Box & Bonus Blood Box */
+        .sub-panel-amber {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 14px;
+            background: var(--amber-soft);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+
+        .sub-panel-rose {
+            margin-top: 12px;
+            padding: 12px;
+            border-radius: 14px;
+            background: var(--crimson-soft);
+            border: 1px solid rgba(225, 29, 72, 0.32);
+        }
+
+        .grid-4-compact {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        @media (min-width: 640px) {
+            .grid-4-compact {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .grid-3-compact {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        @media (min-width: 600px) {
+            .grid-3-compact {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        /* Segmented Control for Price Mode */
+        .segmented-group {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 4px;
+            background: var(--bg-surface-2);
+            padding: 4px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            min-height: 46px;
+        }
+
+        .seg-btn {
+            border: none;
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            background: transparent;
+            color: var(--text-secondary);
+            transition: all 0.15s;
+        }
+
+        .seg-btn.active {
+            background: var(--crimson-600);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(225, 29, 72, 0.35);
+        }
+
+        /* KPI 5-Card Row */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        @media (min-width: 768px) {
+            .kpi-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (min-width: 1200px) {
+            .kpi-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+
+        .kpi-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 15px;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 800;
+            margin: 6px 0 4px 0;
+            letter-spacing: -0.02em;
+        }
+
+        @media (min-width: 1024px) {
+            .kpi-value {
+                font-size: 27px;
+            }
+        }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 18px;
+        }
+
+        @media (min-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 5fr 7fr;
+            }
+        }
+
+        /* Data Tables */
+        .table-card {
+            background: var(--bg-surface);
+            border: 1px solid var(--border-subtle);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+        }
+
+        .table-header-bar {
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--border-subtle);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .table-scroll {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        table.data-table {
+            width: 100%;
+            min-width: 1180px;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        table.data-table th {
+            background: var(--bg-surface-2);
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border-subtle);
+            white-space: nowrap;
+        }
+
+        table.data-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--border-subtle);
+            font-size: 13.5px;
+            vertical-align: middle;
+        }
+
+        table.data-table tr:hover td {
+            background: rgba(148, 163, 184, 0.05);
+        }
+
+        table.data-table tfoot td {
+            background: var(--bg-surface-2);
+            font-weight: 800;
+            padding: 13px 10px;
+            border-top: 2px solid var(--border-color);
+        }
+
+        /* Grand Total Banner */
+        .grand-banner {
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b2e 50%, #2a1019 100%);
+            color: #ffffff;
+            border-radius: 18px;
+            padding: 20px;
+            border: 1px solid rgba(225, 29, 72, 0.35);
+            box-shadow: var(--shadow-md);
+        }
+
+        .grand-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-top: 14px;
+        }
+
+        @media (min-width: 1024px) {
+            .grand-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+
+        .grand-box {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 12px;
+            padding: 12px 14px;
+        }
+
+        /* =====================================================================
+           5. MODALS (INSTALL ON IPAD GUIDE, PRESETS, PRINT PREVIEW)
+           ===================================================================== */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 60;
+            background: rgba(2, 6, 23, 0.82);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-panel {
+            background: var(--bg-surface);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 20px;
+            width: 100%;
+            max-width: 560px;
+            padding: 22px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.55);
+            margin: auto;
+        }
+
+        .step-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 14px;
+            border-radius: 14px;
+            background: var(--bg-surface-2);
+            border: 1px solid var(--border-subtle);
+            margin-bottom: 10px;
+        }
+
+        .step-num {
+            width: 32px;
+            height: 32px;
+            border-radius: 10px;
+            background: var(--crimson-600);
+            color: #fff;
+            font-weight: 800;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* Toast */
+        #toast-container {
+            position: fixed;
+            bottom: calc(20px + var(--safe-bottom));
+            right: 20px;
+            z-index: 80;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .toast-item {
+            background: #0f172a;
+            color: #ffffff;
+            border: 1px solid #334155;
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 700;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            animation: slideUp 0.2s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Utility text colors */
+        .text-crimson { color: var(--crimson-500); }
+        .text-emerald { color: var(--emerald-500); }
+        .text-sky { color: var(--sky-500); }
+        .text-amber { color: var(--amber-500); }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+
+        /* =====================================================================
+           6. A4 1-PAGE PORTRAIT PRINT STYLES
+           ===================================================================== */
+        #print-modal-wrapper {
+            align-items: flex-start;
+        }
+
+        .print-paper {
+            background: #ffffff;
+            color: #0f172a;
+            width: 100%;
+            max-width: 210mm;
+            padding: 22px 26px;
+            border-radius: 0 0 16px 16px;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+        }
+
+        .print-toolbar {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 12px 18px;
+            border-radius: 16px 16px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        table.doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 10.5px;
+            margin-bottom: 10px;
+        }
+
+        table.doc-table th,
+        table.doc-table td {
+            border: 1px solid #cbd5e1;
+            padding: 4px 7px;
+        }
+
+        table.doc-table th {
+            background: #f1f5f9;
+            font-weight: 800;
+            color: #1e293b;
+        }
+
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-modal-wrapper,
+            #print-sheet-area,
+            #print-sheet-area * {
+                visibility: visible;
+            }
+            #print-modal-wrapper {
+                position: fixed !important;
+                inset: 0 !important;
+                background: #ffffff !important;
+                padding: 0 !important;
+                display: block !important;
+            }
+            .no-print {
+                display: none !important;
+            }
+            #print-sheet-area {
+                box-shadow: none !important;
+                border-radius: 0 !important;
+                padding: 0 !important;
+                max-width: 100% !important;
+            }
+            @page {
+                size: A4 portrait;
+                margin: 8mm 10mm;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="toast-container"></div>
+
+    <!-- =======================================================================
+         TOP STICKY NAVIGATION BAR (IPADOS STANDALONE READY)
+         ======================================================================= -->
+    <header class="app-header">
+        <div class="header-inner">
+            <div class="brand-wrap">
+                <div class="brand-logo" aria-hidden="true">
+                    <!-- Custom Crisp Butcher Cleaver / Pork Cut SVG Icon -->
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14.5 3.5L20.5 9.5L11 19L5 13L14.5 3.5Z"/>
+                        <path d="M8 16L3.5 20.5"/>
+                        <circle cx="15.5" cy="7.5" r="1" fill="currentColor"/>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">
+                        Pork Yield Pro
+                        <span class="badge-pill badge-crimson">iPadOS PWA</span>
+                        <span id="offline-status-badge" class="badge-pill badge-offline">● 100% Offline Ready</span>
+                    </h1>
+                    <p class="brand-sub">
+                        คำนวณ Yield น้ำหนักสินค้าจริงหลังเชือด (ไม่รวมสูญเสียขณะเชือด) + ของแถมเลือดสดฟรี
+                    </p>
+                </div>
+            </div>
+
+            <div class="toolbar-actions">
+                <!-- Install on iPad Guide Button -->
+                <button type="button" onclick="openInstallModal()" class="btn-touch btn-ipad-install">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="4" y="2" width="16" height="20" rx="2" ry="2"/>
+                        <line x1="12" y1="18" x2="12.01" y2="18"/>
+                    </svg>
+                    <span>ติดตั้งลง iPad</span>
+                </button>
+
+                <!-- Saved Presets & JSON Backup Button -->
+                <button type="button" onclick="openPresetModal()" class="btn-touch">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
+                        <polyline points="17 21 17 13 7 13 7 21"/>
+                        <polyline points="7 3 7 8 15 8"/>
+                    </svg>
+                    <span>Preset / สำรองข้อมูล</span>
+                </button>
+
+                <!-- Export CSV -->
+                <button type="button" onclick="exportCSV()" class="btn-touch">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="8" y1="13" x2="16" y2="13"/>
+                        <line x1="8" y1="17" x2="16" y2="17"/>
+                    </svg>
+                    <span>CSV</span>
+                </button>
+
+                <!-- Concise 1-Page A4 Print Document -->
+                <button type="button" onclick="openPrintPreview()" class="btn-touch btn-primary-crimson">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="6 9 6 2 18 2 18 9"/>
+                        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                        <rect x="6" y="14" width="12" height="8"/>
+                    </svg>
+                    <span>พิมพ์เอกสาร</span>
+                </button>
+
+                <!-- Theme Toggle -->
+                <button type="button" onclick="toggleTheme()" class="btn-touch btn-touch-icon" title="สลับโหมดกลางวัน / กลางคืน">
+                    <svg id="icon-sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"/>
+                        <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+                        <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =======================================================================
+         MAIN WORKSPACE
+         ======================================================================= -->
+    <main class="main-container">
+
+        <!-- SECTION 1 & 2: SKU SELECTOR + TOUCH PARAMETERS & BONUS BLOOD -->
+        <section class="top-grid">
+            <!-- Left Card: 4 Post-Slaughter SKUs -->
+            <div class="card">
+                <div class="section-header">
+                    <div class="section-title-group">
+                        <span class="accent-bar"></span>
+                        <h2 class="section-title">1. เลือกรหัสสินค้าหลังเชือด (แตะเพื่อสลับรหัส)</h2>
+                    </div>
+                    <span class="badge-pill badge-offline">น้ำหนักรับจริงหลังเชือด</span>
+                </div>
+                <div id="sku-cards-grid" class="sku-grid"></div>
+            </div>
+
+            <!-- Right Card: Touch Steppers for Weight, Price, Split Ratio & Free Blood -->
+            <div class="card">
+                <div class="section-header">
+                    <div class="section-title-group">
+                        <span class="accent-bar" style="background: #f97316;"></span>
+                        <h2 class="section-title">2. น้ำหนักรับจริงหลังเชือด ต้นทุน & ของแถมเลือดสด</h2>
+                    </div>
+                    <button type="button" onclick="resetAllToDefault()" class="btn-sm-touch">
+                        ↺ รีเซ็ตค่าเริ่มต้น
+                    </button>
+                </div>
+
+                <!-- 3 Primary Stepper Controls -->
+                <div class="param-grid-3 tabular-nums">
+                    <div class="param-box">
+                        <label class="param-label">น้ำหนักรับจริงหลังเชือด (กก.)</label>
+                        <div class="stepper-box">
+                            <button type="button" class="stepper-btn" onclick="stepMaster('receivedWt', -0.5)">−</button>
+                            <input type="number" inputmode="decimal" step="0.05" id="input-received-weight" value="102.30" oninput="handleReceivedWeightChange()" class="stepper-input">
+                            <button type="button" class="stepper-btn" onclick="stepMaster('receivedWt', 0.5)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="param-box">
+                        <label class="param-label">ราคาทุนซื้อ (บาท/กก.)</label>
+                        <div class="stepper-box">
+                            <button type="button" class="stepper-btn" onclick="stepMaster('buyPrice', -0.5)">−</button>
+                            <input type="number" inputmode="decimal" step="0.5" id="input-buy-price" value="78.00" oninput="handleBuyPriceChange()" class="stepper-input text-crimson">
+                            <button type="button" class="stepper-btn" onclick="stepMaster('buyPrice', 0.5)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="param-box">
+                        <label class="param-label">ค่าใช้จ่ายแฝง/รายการ (บาท)</label>
+                        <div class="stepper-box">
+                            <button type="button" class="stepper-btn" onclick="stepMaster('overhead', -50)">−</button>
+                            <input type="number" inputmode="decimal" step="10" id="input-overhead" value="0" oninput="handleMasterParamChange()" class="stepper-input">
+                            <button type="button" class="stepper-btn" onclick="stepMaster('overhead', 50)">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Split Ratio Panel (Carcass vs Head/Offal) -->
+                <div id="split-ratio-panel" class="sub-panel-amber">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <span style="font-size:12px; font-weight:800; color:#f59e0b;">
+                            ⚖ สัดส่วนน้ำหนักรับเข้า (เนื้อซาก vs หัวและเครื่องใน)
+                        </span>
+                        <span id="split-weight-summary" class="tabular-nums" style="font-size:12px; font-weight:700;">
+                            ซาก 84.70 กก. (82.80%) + หัว/เครื่องใน 17.60 กก. (17.20%)
+                        </span>
+                    </div>
+                    <div class="grid-4-compact tabular-nums">
+                        <div>
+                            <label class="param-label" style="margin-bottom:3px;">สัดส่วนซาก (%)</label>
+                            <input type="number" inputmode="decimal" step="0.1" id="input-carcass-share-pct" value="82.80" oninput="handleSplitShareChange('carcassPct', this.value)"
+                                style="width:100%; height:40px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-weight:800; text-align:center; font-size:14px;">
+                        </div>
+                        <div>
+                            <label class="param-label" style="margin-bottom:3px;">น้ำหนักซาก (กก.)</label>
+                            <input type="number" inputmode="decimal" step="0.1" id="input-carcass-wt-direct" value="84.70" oninput="handleSplitShareChange('carcassWt', this.value)"
+                                style="width:100%; height:40px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--crimson-500); font-weight:800; text-align:center; font-size:14px;">
+                        </div>
+                        <div>
+                            <label class="param-label" style="margin-bottom:3px;">สัดส่วนหัว/เครื่องใน (%)</label>
+                            <input type="number" inputmode="decimal" step="0.1" id="input-offal-share-pct" value="17.20" oninput="handleSplitShareChange('offalPct', this.value)"
+                                style="width:100%; height:40px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-weight:800; text-align:center; font-size:14px;">
+                        </div>
+                        <div>
+                            <label class="param-label" style="margin-bottom:3px;">น้ำหนักหัว/เครื่องใน (กก.)</label>
+                            <input type="number" inputmode="decimal" step="0.1" id="input-offal-wt-direct" value="17.60" oninput="handleSplitShareChange('offalWt', this.value)"
+                                style="width:100%; height:40px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:#f97316; font-weight:800; text-align:center; font-size:14px;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bonus Free Fresh Blood Panel -->
+                <div class="sub-panel-rose">
+                    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                        <span style="font-size:12px; font-weight:800; color:var(--crimson-500);">
+                            🎁 ของแถมฟรี: แถมเลือดสดฟรี (ต้นทุน 0.00 บาท)
+                        </span>
+                        <span id="bonus-blood-summary-badge" class="tabular-nums text-emerald" style="font-size:12px; font-weight:800;">
+                            2 ถุง (3.00 กก.) • กำไรเพิ่ม +30.00 ฿
+                        </span>
+                    </div>
+                    <div class="grid-3-compact tabular-nums">
+                        <div>
+                            <label class="param-label" style="margin-bottom:3px;">จำนวนแถม (ถุง)</label>
+                            <div class="stepper-box" style="min-height:40px;">
+                                <button type="button" class="stepper-btn" style="height:38px; width:36px;" onclick="stepBloodBags(-1)">−</button>
+                                <input type="number" inputmode="numeric" step="1" id="input-blood-bags" value="2" oninput="handleBloodBonusChange()" class="stepper-input text-crimson" style="font-size:14px;">
+                                <button type="button" class="stepper-btn" style="height:38px; width:36px;" onclick="stepBloodBags(1)">+</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="param-label" style="margin-bottom:3px;">น้ำหนัก/ถุง (กก.)</label>
+                            <input type="number" inputmode="decimal" step="0.1" id="input-blood-bag-wt" value="1.50" oninput="handleBloodBonusChange()"
+                                style="width:100%; height:40px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-weight:800; text-align:center; font-size:14px;">
+                        </div>
+                        <div>
+                            <label class="param-label" style="margin-bottom:3px;">ราคาขาย (บาท/ถุง)</label>
+                            <input type="number" inputmode="decimal" step="1" id="input-blood-bag-price" value="15.00" oninput="handleBloodBonusChange()"
+                                style="width:100%; height:40px; border-radius:10px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--emerald-500); font-weight:800; text-align:center; font-size:14px;">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GP Targets & Active Price Mode Segmented Control -->
+                <div class="param-grid-3 tabular-nums" style="margin-top:12px; padding-top:12px; border-top:1px solid var(--border-subtle);">
+                    <div>
+                        <label class="param-label">เป้าหมายขายส่ง (%)</label>
+                        <div class="stepper-box" style="min-height:44px;">
+                            <button type="button" class="stepper-btn" style="height:42px; width:36px;" onclick="stepMaster('wsGp', -1)">−</button>
+                            <input type="number" inputmode="decimal" step="0.5" id="input-wholesale-gp" value="15.0" oninput="handleMasterParamChange()" class="stepper-input text-sky" style="font-size:15px;">
+                            <button type="button" class="stepper-btn" style="height:42px; width:36px;" onclick="stepMaster('wsGp', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="param-label">เป้าหมายขายปลีก (%)</label>
+                        <div class="stepper-box" style="min-height:44px;">
+                            <button type="button" class="stepper-btn" style="height:42px; width:36px;" onclick="stepMaster('rtGp', -1)">−</button>
+                            <input type="number" inputmode="decimal" step="0.5" id="input-retail-gp" value="22.0" oninput="handleMasterParamChange()" class="stepper-input text-emerald" style="font-size:15px;">
+                            <button type="button" class="stepper-btn" style="height:42px; width:36px;" onclick="stepMaster('rtGp', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="param-label">โหมดคำนวณยอดขายรวม</label>
+                        <div class="segmented-group">
+                            <button type="button" id="mode-btn-wholesale" onclick="setActivePriceMode('wholesale')" class="seg-btn active">ขายส่ง</button>
+                            <button type="button" id="mode-btn-retail" onclick="setActivePriceMode('retail')" class="seg-btn">ขายปลีก</button>
+                            <button type="button" id="mode-btn-custom" onclick="setActivePriceMode('custom')" class="seg-btn">ตั้งเอง</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- SECTION 3: 5 REAL-TIME KPI CARDS -->
+        <section class="kpi-grid tabular-nums">
+            <div class="kpi-card">
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted);">น้ำหนักรับจริงหลังเชือด</div>
+                <div class="kpi-value"><span id="kpi-total-weight">102.30</span> <span style="font-size:13px; font-weight:600; color:var(--text-muted);">กก.</span></div>
+                <div id="kpi-weight-sub" style="font-size:11.5px; color:var(--text-muted);">+ แถมเลือดสดฟรี 2 ถุง (3.00 กก.)</div>
+            </div>
+
+            <div class="kpi-card">
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted);">ต้นทุนซื้อสินค้ารวม</div>
+                <div class="kpi-value"><span id="kpi-total-cost">7,979.40</span> <span style="font-size:13px; font-weight:600; color:var(--text-muted);">บาท</span></div>
+                <div id="kpi-cost-sub" style="font-size:11.5px; color:var(--text-muted);">ซาก 7,199.50 + หัว/เครื่องใน 779.90 ฿</div>
+            </div>
+
+            <div class="kpi-card">
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted);">ยอดขายรวม (รวมของแถม)</div>
+                <div class="kpi-value text-sky"><span id="kpi-total-revenue">9,417.53</span> <span style="font-size:13px; font-weight:600; color:var(--text-muted);">บาท</span></div>
+                <div id="kpi-revenue-sub" style="font-size:11.5px; color:var(--text-muted);">ชิ้นส่วน 9,387.53 + เลือดแถม 30.00 ฿</div>
+            </div>
+
+            <div class="kpi-card">
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted);">กำไรขั้นต้นสุทธิรวม</div>
+                <div class="kpi-value" style="display:flex; align-items:center; gap:8px;">
+                    <span id="kpi-gross-profit" class="text-emerald">+1,438.13</span>
+                    <span id="kpi-gp-badge" class="badge-pill badge-offline">15.27%</span>
+                </div>
+                <div id="kpi-profit-sub" style="font-size:11.5px; color:var(--text-muted);">รวมกำไรเลือดสดแถมฟรี +30.00 บาท</div>
+            </div>
+
+            <div class="kpi-card">
+                <div style="font-size:12px; font-weight:700; color:var(--text-muted);">จุดคุ้มทุนเฉลี่ยสุทธิ</div>
+                <div class="kpi-value"><span id="kpi-breakeven">76.12</span> <span style="font-size:13px; font-weight:600; color:var(--text-muted);">บ./กก.</span></div>
+                <div id="kpi-breakeven-sub" style="font-size:11.5px; color:var(--text-muted);">ขายได้จริง 104.83 กก. (รวมเลือดแถม)</div>
+            </div>
+        </section>
+
+        <!-- VALIDATION BANNER -->
+        <div id="validation-banner" style="display:none; background:var(--amber-soft); border:1.5px solid #f59e0b; border-radius:16px; padding:14px 18px; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+            <div>
+                <div style="font-size:14px; font-weight:800; color:#f59e0b;">
+                    ⚠ สัดส่วน Yield รวมยังไม่เท่ากับ 100.00% (<span id="validation-message" class="tabular-nums"></span>)
+                </div>
+                <div style="font-size:12px; color:var(--text-secondary); margin-top:2px;">
+                    แตะปุ่มปรับสมดุลอัตโนมัติเพื่อให้ผลรวมสัดส่วน % ตรงกับน้ำหนักรับจริงหลังเชือด 100.00%
+                </div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" onclick="autoBalanceYield('carcass')" class="btn-touch" style="background:#f59e0b; color:#0f172a; border:none;">
+                    ปรับสมดุลเนื้อซาก 100%
+                </button>
+                <button type="button" id="btn-balance-offal" onclick="autoBalanceYield('offal')" class="btn-touch" style="background:#ea580c; color:#ffffff; border:none;">
+                    ปรับสมดุลหัว/เครื่องใน 100%
+                </button>
+            </div>
+        </div>
+
+        <!-- SECTION 4: SELF-CONTAINED OFFLINE PURE SVG CHARTS -->
+        <section class="charts-grid">
+            <div class="card">
+                <div class="section-header">
+                    <div>
+                        <h3 class="section-title">สัดส่วนน้ำหนักรายชิ้นส่วน (Post-Slaughter Yield)</h3>
+                        <p class="brand-sub">ทำงานแบบ Offline 100% (Pure SVG Analytics)</p>
+                    </div>
+                    <span id="chart-weight-badge" class="badge-pill badge-crimson tabular-nums">รวม 105.30 กก.</span>
+                </div>
+                <div id="svg-donut-container" style="width:100%; min-height:240px; display:flex; align-items:center; justify-content:center;"></div>
+            </div>
+
+            <div class="card">
+                <div class="section-header">
+                    <div>
+                        <h3 class="section-title">โครงสร้างทุนปันส่วน vs ยอดขายรวมรายชิ้นส่วน (บาท)</h3>
+                        <p class="brand-sub">เปรียบเทียบ 10 อันดับชิ้นส่วนทำรายได้สูงสุด</p>
+                    </div>
+                    <div style="display:flex; gap:12px; font-size:12px; font-weight:700;">
+                        <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:3px; background:#64748b;"></span>ทุนปันส่วน</span>
+                        <span style="display:flex; align-items:center; gap:5px;"><span style="width:10px; height:10px; border-radius:3px; background:#e11d48;"></span>ยอดขายรวม</span>
+                    </div>
+                </div>
+                <div id="svg-bar-container" style="width:100%; min-height:240px;"></div>
+            </div>
+        </section>
+
+        <!-- SECTION 5: TABLE 1 - CARCASS CUTS -->
+        <section class="table-card">
+            <div class="table-header-bar">
+                <div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span class="badge-pill" style="background:var(--crimson-600); color:#fff;">หมวดที่ 1</span>
+                        <h3 class="section-title">ชิ้นส่วนเนื้อซาก (Carcass Cuts)</h3>
+                        <span id="carcass-total-badge" class="badge-pill badge-offline tabular-nums">100.00% ซาก | 84.70 กก.</span>
+                    </div>
+                    <p class="brand-sub">ใช้ปุ่ม − / + หรือแตะตัวเลขเพื่อแก้ไข % ซาก, น้ำหนัก (กก.), ดัชนีตลาด และราคาตั้งเองได้ทันที</p>
+                </div>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                    <button type="button" onclick="copyRecommendedToCustom('carcass', 'wholesale')" class="btn-sm-touch text-sky">ส่ง → ตั้งเอง</button>
+                    <button type="button" onclick="copyRecommendedToCustom('carcass', 'retail')" class="btn-sm-touch text-emerald">ปลีก → ตั้งเอง</button>
+                    <button type="button" onclick="addNewRow('carcass')" class="btn-sm-touch">+ เพิ่มรายการ</button>
+                </div>
+            </div>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="padding-left:18px; width:22%;">รายการชิ้นส่วนเนื้อซาก</th>
+                            <th class="text-right" style="width:12%;">% เทียบซาก</th>
+                            <th class="text-right" style="width:7%;">% รับเข้า</th>
+                            <th class="text-right" style="width:12%;">น้ำหนัก (กก.)</th>
+                            <th class="text-right" style="width:8%;">ดัชนีตลาด</th>
+                            <th class="text-right" style="width:8%;">ทุน (฿/กก.)</th>
+                            <th class="text-right text-sky" style="width:8%;">ขายส่ง</th>
+                            <th class="text-right text-emerald" style="width:8%;">ขายปลีก</th>
+                            <th class="text-right text-crimson" style="width:10%;">ราคาตั้งเอง</th>
+                            <th class="text-right" style="width:8%;">กำไรขั้นต้น</th>
+                            <th class="text-center" style="width:4%;">ลบ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="carcass-table-body"></tbody>
+                    <tfoot id="carcass-table-foot" class="tabular-nums"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECTION 6: TABLE 2 - HEAD, OFFAL & BONUS FREE BLOOD -->
+        <section class="table-card">
+            <div class="table-header-bar">
+                <div>
+                    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                        <span class="badge-pill" style="background:#ea580c; color:#fff;">หมวดที่ 2</span>
+                        <h3 class="section-title">ส่วนหัว เครื่องใน & ของแถมเลือดสดฟรี</h3>
+                        <span id="offal-total-badge" class="badge-pill badge-crimson tabular-nums">100.00% หมวด | 17.60 กก.</span>
+                        <span id="offal-status-pill" style="display:none;" class="badge-pill">รหัสนี้ไม่รวมหัว/เครื่องใน</span>
+                    </div>
+                    <p class="brand-sub">คำนวณจากสัดส่วนหัวและเครื่องในจริงหลังเชือด + รายการเลือดสดแถมฟรี (ต้นทุน 0.00 บาท)</p>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                    <div style="display:flex; align-items:center; gap:6px; background:var(--bg-surface-2); padding:4px 10px; border-radius:10px; border:1px solid var(--border-color);">
+                        <span style="font-size:11.5px; font-weight:700; color:var(--text-muted);">ทุนรวมหัว/เครื่องใน:</span>
+                        <input type="number" inputmode="decimal" step="10" id="input-offal-pool-cost" value="779.90" oninput="handleOffalPoolCostManualChange()"
+                            style="width:78px; height:32px; border-radius:7px; border:1px solid var(--border-color); background:var(--bg-input); color:#f97316; font-weight:800; text-align:right; padding:0 6px;">
+                        <span style="font-size:12px;">฿</span>
+                    </div>
+                    <button type="button" onclick="copyRecommendedToCustom('offal', 'wholesale')" class="btn-sm-touch text-sky">ส่ง → ตั้งเอง</button>
+                    <button type="button" onclick="copyRecommendedToCustom('offal', 'retail')" class="btn-sm-touch text-emerald">ปลีก → ตั้งเอง</button>
+                    <button type="button" onclick="addNewRow('offal')" class="btn-sm-touch">+ เพิ่มรายการ</button>
+                </div>
+            </div>
+
+            <div class="table-scroll">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th style="padding-left:18px; width:22%;">รายการส่วนหัว / เครื่องใน / ของแถม</th>
+                            <th class="text-right" style="width:12%;">% ในหมวด</th>
+                            <th class="text-right" style="width:7%;">% รับเข้า</th>
+                            <th class="text-right" style="width:12%;">น้ำหนัก (กก.)</th>
+                            <th class="text-right" style="width:8%;">ดัชนีตลาด</th>
+                            <th class="text-right" style="width:8%;">ทุน (฿/กก.)</th>
+                            <th class="text-right text-sky" style="width:8%;">ขายส่ง</th>
+                            <th class="text-right text-emerald" style="width:8%;">ขายปลีก</th>
+                            <th class="text-right text-crimson" style="width:10%;">ราคาตั้งเอง</th>
+                            <th class="text-right" style="width:8%;">กำไรขั้นต้น</th>
+                            <th class="text-center" style="width:4%;">ลบ</th>
+                        </tr>
+                    </thead>
+                    <tbody id="offal-table-body"></tbody>
+                    <tfoot id="offal-table-foot" class="tabular-nums"></tfoot>
+                </table>
+            </div>
+        </section>
+
+        <!-- SECTION 7: GRAND TOTAL SUMMARY -->
+        <section class="grand-banner">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+                <span class="badge-pill" style="background:#e11d48; color:#fff;">GRAND TOTAL</span>
+                <h3 style="margin:0; font-size:17px; font-weight:800;">สรุปผลประกอบการรวมทั้งชุด (รวมเลือดสดแถมฟรี)</h3>
+            </div>
+            <p id="grand-summary-desc" style="font-size:12.5px; color:#cbd5e1; margin:6px 0 0 0;">
+                รหัส 23109454: หมูชำแหละซี่โครงรวมหัวเครื่องใน#3 • น้ำหนักรับจริงหลังเชือด 102.30 กก. + แถมเลือดสด 2 ถุง
+            </p>
+
+            <div class="grand-grid tabular-nums">
+                <div class="grand-box">
+                    <span style="display:block; font-size:11px; color:#94a3b8;">น้ำหนักรับจริง + เลือดแถม</span>
+                    <span id="grand-weight" style="font-size:18px; font-weight:800;">102.30 + 3.00 กก.</span>
+                </div>
+                <div class="grand-box">
+                    <span style="display:block; font-size:11px; color:#94a3b8;">ต้นทุนรวมสุทธิ (รวมแฝง)</span>
+                    <span id="grand-cost" style="font-size:18px; font-weight:800; color:#fb7185;">7,979.40 ฿</span>
+                </div>
+                <div class="grand-box">
+                    <span style="display:block; font-size:11px; color:#94a3b8;">ยอดขายรวม (ส่ง / ปลีก)</span>
+                    <div style="font-size:16px; font-weight:800; color:#38bdf8;">
+                        <span id="grand-rev-wholesale">9,417.53</span> / <span id="grand-rev-retail" style="color:#34d399;">10,260.00</span> ฿
+                    </div>
+                </div>
+                <div class="grand-box">
+                    <span style="display:block; font-size:11px; color:#94a3b8;">กำไรขั้นต้น (ส่ง / ปลีก)</span>
+                    <div style="font-size:16px; font-weight:800; color:#34d399;">
+                        +<span id="grand-gp-wholesale">1,438.13</span> / +<span id="grand-gp-retail">2,280.60</span> ฿
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =======================================================================
+         MODAL 1: INSTALL ON IPAD GUIDE (ADD TO HOME SCREEN)
+         ======================================================================= -->
+    <div id="install-modal" class="modal-backdrop">
+        <div class="modal-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <div class="brand-logo" style="width:38px; height:38px;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+                            <rect x="4" y="2" width="16" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 style="margin:0; font-size:16px; font-weight:800;">วิธีติดตั้งเป็นแอปบนหน้าจอโฮม iPad</h3>
+                        <p style="margin:2px 0 0 0; font-size:12px; color:var(--text-muted);">ใช้งานเต็มหน้าจอ (Standalone) และเปิดแบบออฟไลน์ 100%</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeInstallModal()" class="btn-touch btn-touch-icon">✕</button>
+            </div>
+
+            <div class="step-card">
+                <div class="step-num">1</div>
+                <div>
+                    <div style="font-size:14px; font-weight:800;">เปิดไฟล์นี้ผ่านเบราว์เซอร์ Safari บน iPad</div>
+                    <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+                        หากส่งไฟล์ <code>index.html</code> เข้าเครื่อง iPad ผ่าน AirDrop, LINE หรือแอป Files ให้เลือกเปิดด้วย <strong>Safari</strong> (หรือโฮสต์ผ่าน Local Wi-Fi / HTTPS)
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-num">2</div>
+                <div>
+                    <div style="font-size:14px; font-weight:800;">แตะปุ่ม "แชร์" (Share Icon) ที่แถบด้านบนของ Safari</div>
+                    <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+                        มองหาสัญลักษณ์รูปสี่เหลี่ยมมีลูกศรชี้ขึ้น <strong>[↑]</strong> บริเวณมุมขวาบนข้างช่องพิมพ์เว็บไซต์
+                    </div>
+                </div>
+            </div>
+
+            <div class="step-card">
+                <div class="step-num">3</div>
+                <div>
+                    <div style="font-size:14px; font-weight:800;">เลือก "เพิ่มไปยังหน้าจอโฮม" (Add to Home Screen)</div>
+                    <div style="font-size:12.5px; color:var(--text-secondary); margin-top:3px;">
+                        เลื่อนเมนูลงด้านล่างแล้วแตะ <strong>Add to Home Screen (+)</strong> ระบบจะสร้างไอคอนแอปสีแดง-ดำชื่อ <strong>Pork Yield Pro</strong> บนหน้าจอโฮม iPad ทันที
+                    </div>
+                </div>
+            </div>
+
+            <div style="background:var(--emerald-soft); border:1px solid rgba(16,185,129,0.35); border-radius:12px; padding:11px 14px; font-size:12px; color:var(--emerald-500); font-weight:700; margin-top:10px;">
+                ✓ แอปนี้ฝังกราฟ SVG, ไอคอน และระบบคำนวณทั้งหมดไว้ในตัว จึงเปิดใช้งานในห้องเย็นหรือหน้าเขียงที่ไม่มีอินเทอร์เน็ตได้ 100%
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; margin-top:16px;">
+                <button type="button" onclick="closeInstallModal()" class="btn-touch btn-primary-crimson" style="width:100%;">
+                    เข้าใจแล้ว ปิดหน้าต่าง
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         MODAL 2: PRESETS & JSON BACKUP / RESTORE MANAGER
+         ======================================================================= -->
+    <div id="preset-modal" class="modal-backdrop">
+        <div class="modal-panel">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+                <h3 style="margin:0; font-size:16px; font-weight:800;">จัดการ Preset & สำรองข้อมูล (JSON Backup)</h3>
+                <button type="button" onclick="closePresetModal()" class="btn-touch btn-touch-icon">✕</button>
+            </div>
+
+            <!-- Save New Preset -->
+            <div style="background:var(--bg-surface-2); padding:14px; border-radius:14px; border:1px solid var(--border-subtle); margin-bottom:14px;">
+                <label class="param-label">บันทึกการตั้งค่าปัจจุบันเป็น Preset ในเครื่อง iPad</label>
+                <div style="display:flex; gap:8px;">
+                    <input type="text" id="preset-name-input" placeholder="เช่น สูตรเขียงเช้า / บิลรับ 103.5 กก."
+                        style="flex:1; min-height:44px; padding:0 12px; border-radius:12px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-family:inherit; font-size:14px;">
+                    <button type="button" onclick="confirmSavePreset()" class="btn-touch btn-primary-crimson">บันทึก</button>
+                </div>
+            </div>
+
+            <!-- Saved Presets List -->
+            <div style="margin-bottom:14px;">
+                <label class="param-label">รายการ Preset ที่บันทึกไว้ในเครื่อง</label>
+                <div id="preset-list-box" style="max-height:180px; overflow-y:auto; display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+
+            <!-- JSON Export / Import for iPad Files App -->
+            <div style="border-top:1px solid var(--border-subtle); padding-top:14px;">
+                <label class="param-label">สำรอง / กู้คืนไฟล์ข้อมูลทั้งหมด (สำหรับย้ายเครื่องหรือเก็บใน iPad Files)</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                    <button type="button" onclick="exportJsonBackup()" class="btn-touch">
+                        ⬇ ส่งออกไฟล์ JSON Backup
+                    </button>
+                    <label class="btn-touch" style="cursor:pointer;">
+                        ⬆ นำเข้าไฟล์ JSON Backup
+                        <input type="file" id="json-import-input" accept=".json,application/json" onchange="importJsonBackup(event)" style="display:none;">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =======================================================================
+         MODAL 3: CONCISE 1-PAGE A4 PRINTABLE DOCUMENT ("พิมพ์เอกสาร")
+         ======================================================================= -->
+    <div id="print-modal-wrapper" class="modal-backdrop">
+        <div style="width:100%; max-width:210mm; margin:auto;">
+            <div class="print-toolbar no-print">
+                <div style="font-size:13.5px; font-weight:800;">
+                    📄 เอกสารสรุปผลแบบสั้นกระชับ (ขนาด A4 แนวตั้ง 1 หน้าจบ)
+                </div>
+                <div style="display:flex; gap:8px;">
+                    <button type="button" onclick="window.print()" class="btn-touch btn-primary-crimson">
+                        🖨 สั่งพิมพ์ / บันทึกเป็น PDF
+                    </button>
+                    <button type="button" onclick="closePrintPreview()" class="btn-touch" style="background:#1e293b; color:#fff; border-color:#334155;">
+                        ✕ ปิด
+                    </button>
+                </div>
+            </div>
+
+            <div id="print-sheet-area" class="print-paper">
+                <!-- Document Header -->
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom:2px solid #0f172a; padding-bottom:10px; margin-bottom:12px;">
+                    <div>
+                        <div style="display:flex; align-items:center; gap:8px;">
+                            <span style="background:#e11d48; color:#fff; font-size:10px; font-weight:800; padding:2px 7px; border-radius:4px;">CUT-OUT & PRICING SHEET</span>
+                            <span id="doc-sku-badge" style="font-size:12px; font-weight:800; font-family:monospace;">รหัส: 23109454</span>
+                        </div>
+                        <h2 style="margin:4px 0 2px 0; font-size:17px; font-weight:800; color:#0f172a;">
+                            ใบสรุปคำนวณ Yield น้ำหนักหลังเชือดและโครงสร้างราคาขายสุกร
+                        </h2>
+                        <p id="doc-sku-name" style="margin:0; font-size:11.5px; font-weight:600; color:#475569;">
+                            รายการ: หมูชำแหละซี่โครงรวมหัวเครื่องใน#3 (น้ำหนักรับจริงหลังเชือด ไม่รวมสูญเสียขณะเชือด)
+                        </p>
+                    </div>
+                    <div style="text-align:right; font-size:11px; color:#334155;" class="tabular-nums">
+                        <div id="doc-print-date" style="font-weight:800; color:#0f172a;">วันที่: -</div>
+                        <div id="doc-buy-basis">ทุนซื้อ: 78.00 บ./กก. | รับจริง: 102.30 กก.</div>
+                        <div id="doc-bonus-info" style="color:#e11d48; font-weight:800;">ของแถม: เลือดสดฟรี 2 ถุง (3.00 กก.)</div>
+                    </div>
+                </div>
+
+                <!-- 4 Compact KPI Summary Boxes -->
+                <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-bottom:12px;" class="tabular-nums">
+                    <div style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                        <div style="font-size:10px; font-weight:700; color:#64748b;">ต้นทุนรับเข้าสุทธิ</div>
+                        <div id="doc-kpi-cost" style="font-size:15px; font-weight:800; color:#0f172a;">7,979.40 ฿</div>
+                        <div id="doc-kpi-cost-note" style="font-size:9.5px; color:#64748b;">รวมค่าใช้จ่ายแฝง 0.00 ฿</div>
+                    </div>
+                    <div style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                        <div style="font-size:10px; font-weight:700; color:#64748b;">น้ำหนักขายได้รวม</div>
+                        <div id="doc-kpi-weight" style="font-size:15px; font-weight:800; color:#0f172a;">104.83 กก.</div>
+                        <div id="doc-kpi-weight-note" style="font-size:9.5px; color:#64748b;">ชิ้นส่วน 101.83 + เลือดแถม 3.00</div>
+                    </div>
+                    <div style="border:1px solid #cbd5e1; border-radius:8px; padding:8px 10px; background:#f8fafc;">
+                        <div id="doc-kpi-rev-label" style="font-size:10px; font-weight:700; color:#64748b;">ยอดขายรวม (ขายส่ง)</div>
+                        <div id="doc-kpi-rev" style="font-size:15px; font-weight:800; color:#0369a1;">9,417.53 ฿</div>
+                        <div id="doc-kpi-rev-alt" style="font-size:9.5px; color:#64748b;">ขายปลีก: 10,260.00 ฿</div>
+                    </div>
+                    <div style="border:1px solid #a7f3d0; border-radius:8px; padding:8px 10px; background:#ecfdf5;">
+                        <div style="font-size:10px; font-weight:700; color:#065f46;">กำไรขั้นต้นสุทธิ</div>
+                        <div id="doc-kpi-gp" style="font-size:15px; font-weight:800; color:#047857;">+1,438.13 ฿</div>
+                        <div id="doc-kpi-gp-pct" style="font-size:9.5px; font-weight:700; color:#047857;">GP 15.27% (รวมเลือดแถม)</div>
+                    </div>
+                </div>
+
+                <!-- Table 1: Carcass Cuts -->
+                <div style="background:#0f172a; color:#fff; padding:4px 10px; font-size:11px; font-weight:800; border-radius:6px 6px 0 0; display:flex; justify-content:space-between;">
+                    <span>1. รายการชิ้นส่วนเนื้อซาก (Carcass Cuts)</span>
+                    <span id="doc-carcass-header-sum" class="tabular-nums">น้ำหนักซาก 84.70 กก. (100.00%)</span>
+                </div>
+                <table class="doc-table tabular-nums">
+                    <thead>
+                        <tr>
+                            <th>รายการชิ้นส่วน</th>
+                            <th class="text-right" style="width:10%;">% ซาก</th>
+                            <th class="text-right" style="width:11%;">น้ำหนัก (กก.)</th>
+                            <th class="text-right" style="width:13%;">ทุนปันส่วน (฿)</th>
+                            <th class="text-right" style="width:13%;">ขายส่ง (฿/กก.)</th>
+                            <th class="text-right" style="width:13%;">ขายปลีก (฿/กก.)</th>
+                            <th class="text-right" style="width:14%;">ราคาใช้งาน (฿)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="doc-carcass-tbody"></tbody>
+                </table>
+
+                <!-- Table 2: Head, Offal & Bonus Blood -->
+                <div style="background:#1e293b; color:#fff; padding:4px 10px; font-size:11px; font-weight:800; border-radius:6px 6px 0 0; display:flex; justify-content:space-between;">
+                    <span>2. ส่วนหัว เครื่องใน และของแถมเลือดสดฟรี (Head, Offal & Bonus Freebie)</span>
+                    <span id="doc-offal-header-sum" class="tabular-nums">หัว/เครื่องใน 17.60 กก. + เลือดแถม 3.00 กก.</span>
+                </div>
+                <table class="doc-table tabular-nums">
+                    <thead>
+                        <tr>
+                            <th>รายการส่วนหัว / เครื่องใน / ของแถม</th>
+                            <th class="text-right" style="width:10%;">สัดส่วน</th>
+                            <th class="text-right" style="width:11%;">น้ำหนัก (กก.)</th>
+                            <th class="text-right" style="width:13%;">ทุนปันส่วน (฿)</th>
+                            <th class="text-right" style="width:13%;">ขายส่ง (฿/กก.)</th>
+                            <th class="text-right" style="width:13%;">ขายปลีก (฿/กก.)</th>
+                            <th class="text-right" style="width:14%;">ราคาใช้งาน (฿)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="doc-offal-tbody"></tbody>
+                </table>
+
+                <!-- Footer & Signatures -->
+                <div style="border-top:2px solid #0f172a; padding-top:8px; margin-top:8px; display:flex; justify-content:space-between; align-items:flex-end; gap:16px; font-size:10px;">
+                    <div style="color:#475569; line-height:1.45;">
+                        <strong style="color:#0f172a;">หมายเหตุ:</strong>
+                        <div>• คำนวณจากน้ำหนักสินค้าจริงหลังเชือด (ไม่รวมน้ำหนักสูญเสียขณะเชือด) และปันส่วนต้นทุนตามมูลค่าตลาด</div>
+                        <div id="doc-footer-blood-note">• ของแถมเลือดสดฟรี 2 ถุง (3.00 กก.) คิดต้นทุน 0.00 บาท บันทึกเป็นรายได้และกำไรสุทธิเพิ่มเติม</div>
+                    </div>
+                    <div style="display:flex; gap:28px; flex-shrink:0; padding-top:16px;">
+                        <div style="text-align:center;">
+                            <div style="width:110px; border-bottom:1px solid #64748b; margin-bottom:3px;"></div>
+                            <div>ผู้จัดทำ / คำนวณราคา</div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div style="width:110px; border-bottom:1px solid #64748b; margin-bottom:3px;"></div>
+                            <div>ผู้อนุมัติราคาขาย</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =====================================================================
+        // 1. PWA BOOTSTRAP: DYNAMIC APPLE TOUCH ICON (180x180 PNG),
+        //    DYNAMIC MANIFEST BLOB & OFFLINE SERVICE WORKER REGISTRATION
+        // =====================================================================
+        function initPwaCapabilities() {
+            try {
+                // Generate crisp 180x180 & 512x512 App Icons via HTML5 Canvas (Black / White / Crimson theme)
+                function generateAppIconDataUrl(size) {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = size;
+                    canvas.height = size;
+                    const ctx = canvas.getContext('2d');
+
+                    // Background dark gradient
+                    const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+                    bgGrad.addColorStop(0, '#18181b');
+                    bgGrad.addColorStop(1, '#09090b');
+                    ctx.fillStyle = bgGrad;
+                    ctx.fillRect(0, 0, size, size);
+
+                    // Crimson inner badge frame
+                    const pad = size * 0.1;
+                    const r = size * 0.18;
+                    ctx.strokeStyle = '#e11d48';
+                    ctx.lineWidth = size * 0.035;
+                    ctx.beginPath();
+                    ctx.roundRect(pad, pad, size - pad * 2, size - pad * 2, r);
+                    ctx.stroke();
+
+                    // Crimson accent circle
+                    ctx.fillStyle = '#e11d48';
+                    ctx.beginPath();
+                    ctx.arc(size * 0.5, size * 0.42, size * 0.21, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    // Stylized Cleaver / Cut line in white
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = size * 0.045;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(size * 0.37, size * 0.49);
+                    ctx.lineTo(size * 0.56, size * 0.31);
+                    ctx.lineTo(size * 0.64, size * 0.39);
+                    ctx.lineTo(size * 0.45, size * 0.57);
+                    ctx.closePath();
+                    ctx.stroke();
+
+                    // App Short Label
+                    ctx.fillStyle = '#ffffff';
+                    ctx.font = `900 ${Math.round(size * 0.125)}px -apple-system, BlinkMacSystemFont, sans-serif`;
+                    ctx.textAlign = 'center';
+                    ctx.fillText('YIELD PRO', size * 0.5, size * 0.80);
+
+                    return canvas.toDataURL('image/png');
+                }
+
+                const icon180 = generateAppIconDataUrl(180);
+                const icon512 = generateAppIconDataUrl(512);
+
+                const appleLink = document.getElementById('apple-touch-icon-link');
+                const favLink = document.getElementById('favicon-link');
+                if (appleLink) appleLink.href = icon180;
+                if (favLink) favLink.href = icon180;
+
+                // Create Dynamic Web App Manifest Blob
+                const manifestObj = {
+                    name: 'Pork Yield Pro - คำนวณ Yield & ราคาขายสุกร',
+                    short_name: 'Pork Yield Pro',
+                    description: 'โปรแกรมคำนวณ Yield น้ำหนักหลังเชือดและราคาขายรายชิ้นส่วนสุกรสำหรับ iPad (Offline Ready)',
+                    start_url: window.location.href,
+                    display: 'standalone',
+                    orientation: 'any',
+                    background_color: '#060911',
+                    theme_color: '#0f1623',
+                    icons: [
+                        { src: icon180, sizes: '180x180', type: 'image/png', purpose: 'any maskable' },
+                        { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+                    ]
+                };
+
+                const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+                const manifestUrl = URL.createObjectURL(manifestBlob);
+                const manifestLink = document.getElementById('pwa-manifest-link');
+                if (manifestLink) manifestLink.href = manifestUrl;
+
+                // Register Offline Service Worker (works on HTTPS or localhost; safely falls back on file://)
+                if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+                    const swCode = `
+                        const CACHE_NAME = 'pork-yield-pro-v1';
+                        self.addEventListener('install', (event) => {
+                            self.skipWaiting();
+                            event.waitUntil(
+                                caches.open(CACHE_NAME).then((cache) => {
+                                    return cache.addAll([self.location.href]).catch(() => {});
+                                })
+                            );
+                        });
+                        self.addEventListener('activate', (event) => {
+                            event.waitUntil(self.clients.claim());
+                        });
+                        self.addEventListener('fetch', (event) => {
+                            event.respondWith(
+                                caches.match(event.request).then((cached) => {
+                                    return cached || fetch(event.request).then((resp) => {
+                                        const copy = resp.clone();
+                                        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => {});
+                                        return resp;
+                                    }).catch(() => cached);
+                                })
+                            );
+                        });
+                    `;
+                    const swBlob = new Blob([swCode], { type: 'application/javascript' });
+                    const swUrl = URL.createObjectURL(swBlob);
+                    navigator.serviceWorker.register(swUrl).catch(() => {});
+                }
+            } catch (e) {
+                console.warn('PWA init fallback:', e);
+            }
+        }
+
+        // =====================================================================
+        // 2. MASTER SKU & POST-SLAUGHTER DATA DEFINITIONS
+        // =====================================================================
+        const SKU_MODES = [
+            {
+                code: '23109454',
+                name: 'หมูชำแหละซี่โครงรวมหัวเครื่องใน#3',
+                defaultPrice: 78.00,
+                defaultReceivedWeight: 102.30,
+                defaultCarcassSharePct: 82.7957,
+                includesOffal: true,
+                defaultBloodBags: 2,
+                tag: 'รับจริง 102.30 กก. (ซาก + หัว/เครื่องใน)'
+            },
+            {
+                code: '23109455',
+                name: 'หมูชำแหละซี่โครงไม่รวมหัวเครื่องใน#3',
+                defaultPrice: 85.00,
+                defaultReceivedWeight: 84.70,
+                defaultCarcassSharePct: 100.00,
+                includesOffal: false,
+                defaultBloodBags: 2,
+                tag: 'รับจริง 84.70 กก. (เฉพาะตัวซาก)'
+            },
+            {
+                code: '23082159',
+                name: 'สุกรชิ้นส่วนรวมหัวเครื่องใน #3',
+                defaultPrice: 80.00,
+                defaultReceivedWeight: 102.30,
+                defaultCarcassSharePct: 82.7957,
+                includesOffal: true,
+                defaultBloodBags: 2,
+                tag: 'รับจริง 102.30 กก. (ชิ้นส่วนครบชุด)'
+            },
+            {
+                code: '23082165',
+                name: 'สุกร 1 ซีก #3',
+                defaultPrice: 86.00,
+                defaultReceivedWeight: 42.35,
+                defaultCarcassSharePct: 100.00,
+                includesOffal: false,
+                defaultBloodBags: 1,
+                tag: 'รับจริง 42.35 กก. (ผ่า 1 ซีก ไม่รวมหัว/เครื่องใน)'
+            }
+        ];
+
+        const DEFAULT_CARCASS_CUTS = [
+            { id: 'c1', name: 'สันใน (Tenderloin)', pctOfCarcass: 2.20, relWeight: 155.00, customPrice: null },
+            { id: 'c2', name: 'สามชั้น (Pork Belly)', pctOfCarcass: 15.50, relWeight: 152.00, customPrice: null },
+            { id: 'c3', name: 'สันคอ (Pork Collar)', pctOfCarcass: 7.50, relWeight: 148.00, customPrice: null },
+            { id: 'c4', name: 'สันนอก (Pork Loin)', pctOfCarcass: 10.50, relWeight: 132.00, customPrice: null },
+            { id: 'c5', name: 'ซี่โครงหมู (Spare Ribs)', pctOfCarcass: 5.50, relWeight: 128.00, customPrice: null },
+            { id: 'c6', name: 'สะโพก (Ham / Leg)', pctOfCarcass: 23.50, relWeight: 122.00, customPrice: null },
+            { id: 'c7', name: 'ไหล่ / หัวไหล่ (Shoulder)', pctOfCarcass: 16.50, relWeight: 116.00, customPrice: null },
+            { id: 'c8', name: 'เศษเนื้อแต่ง (หมูบด)', pctOfCarcass: 0.9445, relWeight: 92.00, customPrice: null },
+            { id: 'c9', name: 'ขาหมู / คากิ (หน้า-หลัง)', pctOfCarcass: 5.80, relWeight: 78.00, customPrice: null },
+            { id: 'c10', name: 'มันแข็ง / มันเปลว / หนังหมู', pctOfCarcass: 6.50, relWeight: 50.00, customPrice: null },
+            { id: 'c11', name: 'กระดูกเล้ง / คาตั๊ง / สันหลัง', pctOfCarcass: 5.00, relWeight: 45.00, customPrice: null },
+            { id: 'c12', name: 'น้ำซึมสูญเสียขณะตัดแต่ง (Drip Loss)', pctOfCarcass: 0.5555, relWeight: 0.00, customPrice: 0, isLoss: true }
+        ];
+
+        const DEFAULT_OFFAL_CUTS = [
+            { id: 'o1', name: 'ไส้อ่อน + พวงนม / ไส้ตัน', pctOfOffal: 11.25, relWeight: 115.00, customPrice: null },
+            { id: 'o2', name: 'ตับหมู', pctOfOffal: 10.00, relWeight: 95.00, customPrice: null },
+            { id: 'o3', name: 'ลิ้นหมู', pctOfOffal: 2.50, relWeight: 95.00, customPrice: null },
+            { id: 'o4', name: 'ไส้ใหญ่ + ไส้ตรง (ล้างสะอาด)', pctOfOffal: 20.00, relWeight: 85.00, customPrice: null },
+            { id: 'o5', name: 'กระเพาะหมู', pctOfOffal: 6.25, relWeight: 85.00, customPrice: null },
+            { id: 'o6', name: 'หัวใจหมู', pctOfOffal: 2.16, relWeight: 85.00, customPrice: null },
+            { id: 'o7', name: 'ไต (เซี่ยงจี๊) + ม้าม', pctOfOffal: 2.84, relWeight: 80.00, customPrice: null },
+            { id: 'o8', name: 'หูหมู (2 ข้าง)', pctOfOffal: 4.38, relWeight: 75.00, customPrice: null },
+            { id: 'o9', name: 'หน้ากากหมู + แก้มหมู', pctOfOffal: 19.38, relWeight: 58.00, customPrice: null },
+            { id: 'o10', name: 'ปอด + หลอดลม', pctOfOffal: 6.87, relWeight: 32.00, customPrice: null },
+            { id: 'o11', name: 'กระดูกหัว / กะโหลก / เศษเนื้อหัว', pctOfOffal: 14.37, relWeight: 22.00, customPrice: null }
+        ];
+
+        // =====================================================================
+        // 3. APPLICATION STATE (AUTO-PERSISTED IN LOCALSTORAGE FOR IPAD)
+        // =====================================================================
+        const AUTO_STATE_KEY = 'pork_yield_pro_ipad_autostate_v1';
+        const PRESET_STORAGE_KEY = 'pork_yield_pro_ipad_presets_v1';
+
+        function getInitialDefaultState() {
+            return {
+                selectedSkuCode: '23109454',
+                skuPrices: {
+                    '23109454': 78.00,
+                    '23109455': 85.00,
+                    '23082159': 80.00,
+                    '23082165': 86.00
+                },
+                skuReceivedWeights: {
+                    '23109454': 102.30,
+                    '23109455': 84.70,
+                    '23082159': 102.30,
+                    '23082165': 42.35
+                },
+                carcassSharePct: 82.7957,
+                overheadCost: 0,
+                wholesaleGpPct: 15.0,
+                retailGpPct: 22.0,
+                activePriceMode: 'wholesale',
+                offalPoolCostOverride: null,
+                bloodBags: 2,
+                bloodBagWeightKg: 1.50,
+                bloodBagSellPrice: 15.00,
+                bloodCustomPricePerKg: null,
+                carcassCuts: JSON.parse(JSON.stringify(DEFAULT_CARCASS_CUTS)),
+                offalCuts: JSON.parse(JSON.stringify(DEFAULT_OFFAL_CUTS))
+            };
+        }
+
+        let state = getInitialDefaultState();
+
+        function loadAutoSavedState() {
+            try {
+                const raw = localStorage.getItem(AUTO_STATE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (parsed && parsed.carcassCuts && parsed.offalCuts) {
+                        state = { ...getInitialDefaultState(), ...parsed };
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function saveAutoState() {
+            try {
+                localStorage.setItem(AUTO_STATE_KEY, JSON.stringify(state));
+            } catch (e) {}
+        }
+
+        // =====================================================================
+        // 4. CORE CALCULATION ENGINE
+        // =====================================================================
+        function calculateAll() {
+            const sku = SKU_MODES.find(s => s.code === state.selectedSkuCode) || SKU_MODES[0];
+            const buyPrice = Number(state.skuPrices[sku.code]) || 0;
+            const receivedWt = Math.max(0.1, Number(state.skuReceivedWeights[sku.code]) || sku.defaultReceivedWeight);
+            const overhead = Math.max(0, Number(state.overheadCost) || 0);
+            const wsGp = Math.min(95, Math.max(0, Number(state.wholesaleGpPct) || 0)) / 100;
+            const rtGp = Math.min(95, Math.max(0, Number(state.retailGpPct) || 0)) / 100;
+
+            const effectiveCarcassSharePct = sku.includesOffal
+                ? Math.min(99.9, Math.max(0.1, Number(state.carcassSharePct) || 82.7957))
+                : 100.00;
+            const effectiveOffalSharePct = sku.includesOffal ? (100 - effectiveCarcassSharePct) : 0;
+
+            const baseCarcassWeight = receivedWt * (effectiveCarcassSharePct / 100);
+            const baseOffalWeight = receivedWt * (effectiveOffalSharePct / 100);
+
+            let totalCarcassPct = 0;
+            let totalCarcassWeight = 0;
+            let totalCarcassMarketIndex = 0;
+
+            state.carcassCuts.forEach(item => {
+                const pct = Math.max(0, Number(item.pctOfCarcass) || 0);
+                const wt = baseCarcassWeight * (pct / 100);
+                const rel = Math.max(0, Number(item.relWeight) || 0);
+                totalCarcassPct += pct;
+                totalCarcassWeight += wt;
+                totalCarcassMarketIndex += wt * rel;
+            });
+
+            let totalOffalPct = 0;
+            let totalOffalWeight = 0;
+            let totalOffalMarketIndex = 0;
+
+            state.offalCuts.forEach(item => {
+                const pct = sku.includesOffal ? Math.max(0, Number(item.pctOfOffal) || 0) : 0;
+                const wt = baseOffalWeight * (pct / 100);
+                const rel = Math.max(0, Number(item.relWeight) || 0);
+                totalOffalPct += pct;
+                totalOffalWeight += wt;
+                totalOffalMarketIndex += wt * rel;
+            });
+
+            const totalPurchasedWeight = totalCarcassWeight + totalOffalWeight;
+            const totalPurchaseCost = receivedWt * buyPrice;
+            const grandTotalCost = totalPurchaseCost + overhead;
+
+            let carcassCostPool = 0;
+            let offalCostPool = 0;
+
+            if (!sku.includesOffal) {
+                carcassCostPool = grandTotalCost;
+                offalCostPool = 0;
+            } else {
+                const refCarcassBuyPrice = Number(state.skuPrices['23109455']) || 85.00;
+                const baseCarcassOnlyCost = baseCarcassWeight * refCarcassBuyPrice;
+                const autoOffalIncrementalCost = Math.max(0, totalPurchaseCost - baseCarcassOnlyCost);
+
+                if (state.offalPoolCostOverride !== null && !isNaN(state.offalPoolCostOverride)) {
+                    offalCostPool = Math.max(0, Number(state.offalPoolCostOverride));
+                    carcassCostPool = Math.max(0, grandTotalCost - offalCostPool);
+                } else {
+                    const carcassShare = totalPurchaseCost > 0 ? (baseCarcassOnlyCost / totalPurchaseCost) : 0.9;
+                    carcassCostPool = baseCarcassOnlyCost + (overhead * carcassShare);
+                    offalCostPool = autoOffalIncrementalCost + (overhead * (1 - carcassShare));
+                }
+            }
+
+            const computedCarcass = state.carcassCuts.map(item => {
+                const pctOfCarcass = Math.max(0, Number(item.pctOfCarcass) || 0);
+                const weight = baseCarcassWeight * (pctOfCarcass / 100);
+                const pctOfReceived = receivedWt > 0 ? (weight / receivedWt) * 100 : 0;
+                const relWeight = Math.max(0, Number(item.relWeight) || 0);
+
+                const allocatedCostPerKg = (totalCarcassMarketIndex > 0 && relWeight > 0)
+                    ? (carcassCostPool / totalCarcassMarketIndex) * relWeight
+                    : 0;
+                const totalAllocatedCost = allocatedCostPerKg * weight;
+
+                const wholesalePrice = allocatedCostPerKg > 0 ? allocatedCostPerKg / (1 - wsGp) : 0;
+                const retailPrice = allocatedCostPerKg > 0 ? allocatedCostPerKg / (1 - rtGp) : 0;
+
+                const hasCustom = item.customPrice !== null && item.customPrice !== '' && !isNaN(Number(item.customPrice));
+                const customPrice = hasCustom ? Math.max(0, Number(item.customPrice)) : null;
+
+                let activePrice = wholesalePrice;
+                if (state.activePriceMode === 'retail') activePrice = retailPrice;
+                if (state.activePriceMode === 'custom') activePrice = hasCustom ? customPrice : wholesalePrice;
+
+                const activeRevenue = activePrice * weight;
+                const activeProfit = activeRevenue - totalAllocatedCost;
+                const activeMarginPct = activeRevenue > 0 ? (activeProfit / activeRevenue) * 100 : 0;
+
+                return {
+                    ...item,
+                    pctOfCarcass,
+                    pctOfReceived,
+                    weight,
+                    relWeight,
+                    allocatedCostPerKg,
+                    totalAllocatedCost,
+                    wholesalePrice,
+                    retailPrice,
+                    customPrice,
+                    hasCustom,
+                    activePrice,
+                    activeRevenue,
+                    activeProfit,
+                    activeMarginPct
+                };
+            });
+
+            const computedOffal = state.offalCuts.map(item => {
+                const pctOfOffal = sku.includesOffal ? Math.max(0, Number(item.pctOfOffal) || 0) : 0;
+                const weight = baseOffalWeight * (pctOfOffal / 100);
+                const pctOfReceived = receivedWt > 0 ? (weight / receivedWt) * 100 : 0;
+                const relWeight = Math.max(0, Number(item.relWeight) || 0);
+
+                const allocatedCostPerKg = (sku.includesOffal && totalOffalMarketIndex > 0 && relWeight > 0)
+                    ? (offalCostPool / totalOffalMarketIndex) * relWeight
+                    : 0;
+                const totalAllocatedCost = allocatedCostPerKg * weight;
+
+                const wholesalePrice = allocatedCostPerKg > 0 ? allocatedCostPerKg / (1 - wsGp) : 0;
+                const retailPrice = allocatedCostPerKg > 0 ? allocatedCostPerKg / (1 - rtGp) : 0;
+
+                const hasCustom = item.customPrice !== null && item.customPrice !== '' && !isNaN(Number(item.customPrice));
+                const customPrice = hasCustom ? Math.max(0, Number(item.customPrice)) : null;
+
+                let activePrice = wholesalePrice;
+                if (state.activePriceMode === 'retail') activePrice = retailPrice;
+                if (state.activePriceMode === 'custom') activePrice = hasCustom ? customPrice : wholesalePrice;
+
+                const activeRevenue = activePrice * weight;
+                const activeProfit = activeRevenue - totalAllocatedCost;
+                const activeMarginPct = activeRevenue > 0 ? (activeProfit / activeRevenue) * 100 : 0;
+
+                return {
+                    ...item,
+                    pctOfOffal,
+                    pctOfReceived,
+                    weight,
+                    relWeight,
+                    allocatedCostPerKg,
+                    totalAllocatedCost,
+                    wholesalePrice,
+                    retailPrice,
+                    customPrice,
+                    hasCustom,
+                    activePrice,
+                    activeRevenue,
+                    activeProfit,
+                    activeMarginPct
+                };
+            });
+
+            // Bonus Free Blood (Cost = 0.00 Baht)
+            const bloodBags = Math.max(0, Number(state.bloodBags) || 0);
+            const bloodBagWt = Math.max(0.01, Number(state.bloodBagWeightKg) || 1.50);
+            const bloodTotalWeight = bloodBags * bloodBagWt;
+            const bloodBagPrice = Math.max(0, Number(state.bloodBagSellPrice) || 0);
+            const bloodDefaultPricePerKg = bloodBagWt > 0 ? bloodBagPrice / bloodBagWt : 0;
+
+            const hasBloodCustom = state.bloodCustomPricePerKg !== null && state.bloodCustomPricePerKg !== '' && !isNaN(Number(state.bloodCustomPricePerKg));
+            const bloodCustomPerKg = hasBloodCustom ? Math.max(0, Number(state.bloodCustomPricePerKg)) : null;
+
+            const bloodActivePricePerKg = (state.activePriceMode === 'custom' && hasBloodCustom)
+                ? bloodCustomPerKg
+                : bloodDefaultPricePerKg;
+
+            const bloodWsRevenue = bloodDefaultPricePerKg * bloodTotalWeight;
+            const bloodRtRevenue = bloodDefaultPricePerKg * bloodTotalWeight;
+            const bloodActiveRevenue = bloodActivePricePerKg * bloodTotalWeight;
+
+            const bonusBlood = {
+                bags: bloodBags,
+                bagWt: bloodBagWt,
+                weight: bloodTotalWeight,
+                bagPrice: bloodBagPrice,
+                pricePerKg: bloodDefaultPricePerKg,
+                hasCustom: hasBloodCustom,
+                customPricePerKg: bloodCustomPerKg,
+                activePricePerKg: bloodActivePricePerKg,
+                wsRevenue: bloodWsRevenue,
+                rtRevenue: bloodRtRevenue,
+                activeRevenue: bloodActiveRevenue,
+                activeProfit: bloodActiveRevenue
+            };
+
+            const carcassTotals = {
+                pctOfCarcass: totalCarcassPct,
+                pctOfReceived: receivedWt > 0 ? (totalCarcassWeight / receivedWt) * 100 : 0,
+                weight: totalCarcassWeight,
+                cost: computedCarcass.reduce((s, x) => s + x.totalAllocatedCost, 0),
+                wsRevenue: computedCarcass.reduce((s, x) => s + (x.wholesalePrice * x.weight), 0),
+                rtRevenue: computedCarcass.reduce((s, x) => s + (x.retailPrice * x.weight), 0),
+                activeRevenue: computedCarcass.reduce((s, x) => s + x.activeRevenue, 0),
+                activeProfit: computedCarcass.reduce((s, x) => s + x.activeProfit, 0)
+            };
+
+            const offalTotals = {
+                pctOfOffal: totalOffalPct,
+                pctOfReceived: receivedWt > 0 ? (totalOffalWeight / receivedWt) * 100 : 0,
+                weight: totalOffalWeight,
+                cost: computedOffal.reduce((s, x) => s + x.totalAllocatedCost, 0),
+                wsRevenue: computedOffal.reduce((s, x) => s + (x.wholesalePrice * x.weight), 0),
+                rtRevenue: computedOffal.reduce((s, x) => s + (x.retailPrice * x.weight), 0),
+                activeRevenue: computedOffal.reduce((s, x) => s + x.activeRevenue, 0),
+                activeProfit: computedOffal.reduce((s, x) => s + x.activeProfit, 0)
+            };
+
+            const sellableCutsWeight = [...computedCarcass, ...computedOffal]
+                .filter(x => x.relWeight > 0)
+                .reduce((s, x) => s + x.weight, 0);
+            const totalSellableWeight = sellableCutsWeight + bonusBlood.weight;
+
+            const grandTotals = {
+                receivedWeight: receivedWt,
+                totalWeightWithBonus: totalPurchasedWeight + bonusBlood.weight,
+                sellableWeight: totalSellableWeight,
+                cost: carcassTotals.cost + offalTotals.cost,
+                wsRevenue: carcassTotals.wsRevenue + offalTotals.wsRevenue + bonusBlood.wsRevenue,
+                rtRevenue: carcassTotals.rtRevenue + offalTotals.rtRevenue + bonusBlood.rtRevenue,
+                activeRevenue: carcassTotals.activeRevenue + offalTotals.activeRevenue + bonusBlood.activeRevenue,
+                activeProfit: carcassTotals.activeProfit + offalTotals.activeProfit + bonusBlood.activeProfit
+            };
+
+            return {
+                sku, buyPrice, receivedWt,
+                effectiveCarcassSharePct, effectiveOffalSharePct,
+                baseCarcassWeight, baseOffalWeight,
+                carcassCostPool, offalCostPool,
+                computedCarcass, computedOffal, bonusBlood,
+                carcassTotals, offalTotals, grandTotals
+            };
+        }
+
+        // =====================================================================
+        // 5. PURE SVG OFFLINE CHARTS ENGINE (ZERO EXTERNAL CDN REQUIRED)
+        // =====================================================================
+        function fmtNum(val, decimals = 2) {
+            return Number(val || 0).toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function renderOfflineSvgCharts(calc) {
+            document.getElementById('chart-weight-badge').textContent = `รวม ${fmtNum(calc.grandTotals.totalWeightWithBonus)} กก.`;
+
+            const allItems = [
+                ...calc.computedCarcass.filter(x => x.weight > 0),
+                ...calc.computedOffal.filter(x => x.weight > 0),
+                ...(calc.bonusBlood.weight > 0 ? [{
+                    name: `เลือดสดแถมฟรี (${calc.bonusBlood.bags} ถุง)`,
+                    weight: calc.bonusBlood.weight,
+                    totalAllocatedCost: 0,
+                    activeRevenue: calc.bonusBlood.activeRevenue
+                }] : [])
+            ].sort((a, b) => b.weight - a.weight);
+
+            // 1) Pure SVG Donut Chart
+            const top6 = allItems.slice(0, 6);
+            const othersWt = allItems.slice(6).reduce((s, x) => s + x.weight, 0);
+            const slices = [...top6.map(x => ({ label: x.name.split(' (')[0], val: x.weight }))];
+            if (othersWt > 0) slices.push({ label: 'ชิ้นส่วนอื่นๆ', val: othersWt });
+
+            const palette = ['#e11d48', '#f97316', '#f59e0b', '#10b981', '#0ea5e9', '#8b5cf6', '#64748b'];
+            const totalSliceVal = slices.reduce((s, x) => s + x.val, 0) || 1;
+
+            const size = 210;
+            const cx = 105, cy = 105, radius = 76, strokeW = 28;
+            const circumference = 2 * Math.PI * radius;
+            let cumulativePct = 0;
+
+            const arcsSvg = slices.map((sl, i) => {
+                const pct = sl.val / totalSliceVal;
+                const dashLen = pct * circumference;
+                const dashOffset = -cumulativePct * circumference;
+                cumulativePct += pct;
+                return `<circle cx="${cx}" cy="${cy}" r="${radius}" fill="transparent"
+                    stroke="${palette[i % palette.length]}" stroke-width="${strokeW}"
+                    stroke-dasharray="${dashLen.toFixed(2)} ${circumference.toFixed(2)}"
+                    stroke-dashoffset="${dashOffset.toFixed(2)}"
+                    transform="rotate(-90 ${cx} ${cy})" />`;
+            }).join('');
+
+            const legendHtml = slices.map((sl, i) => {
+                const pct = (sl.val / totalSliceVal) * 100;
+                return `
+                    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:12px; padding:3px 0;">
+                        <div style="display:flex; align-items:center; gap:7px; min-width:0;">
+                            <span style="width:10px; height:10px; border-radius:3px; background:${palette[i % palette.length]}; flex-shrink:0;"></span>
+                            <span style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:600;">${sl.label}</span>
+                        </div>
+                        <span class="tabular-nums" style="font-weight:800; color:var(--text-secondary); flex-shrink:0;">
+                            ${fmtNum(sl.val, 1)} กก. (${fmtNum(pct, 0)}%)
+                        </span>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('svg-donut-container').innerHTML = `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; width:100%; flex-wrap:wrap;">
+                    <div style="position:relative; width:${size}px; height:${size}px; margin:0 auto;">
+                        <svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
+                            ${arcsSvg}
+                        </svg>
+                        <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; pointer-events:none;">
+                            <span style="font-size:11px; color:var(--text-muted); font-weight:700;">รวมทั้งหมด</span>
+                            <span class="tabular-nums" style="font-size:18px; font-weight:800;">${fmtNum(totalSliceVal, 1)}</span>
+                            <span style="font-size:11px; color:var(--text-muted);">กิโลกรัม</span>
+                        </div>
+                    </div>
+                    <div style="flex:1; min-width:190px;">
+                        ${legendHtml}
+                    </div>
+                </div>
+            `;
+
+            // 2) Pure SVG Horizontal Comparison Bar Chart (Top 8 Revenue Drivers)
+            const top8Rev = [...allItems].sort((a, b) => b.activeRevenue - a.activeRevenue).slice(0, 8);
+            const maxVal = Math.max(...top8Rev.map(x => Math.max(x.activeRevenue, x.totalAllocatedCost)), 1);
+
+            const barsHtml = top8Rev.map(item => {
+                const label = item.name.split(' (')[0];
+                const costPct = (item.totalAllocatedCost / maxVal) * 100;
+                const revPct = (item.activeRevenue / maxVal) * 100;
+                return `
+                    <div style="margin-bottom:9px;">
+                        <div style="display:flex; justify-content:space-between; font-size:11.5px; font-weight:700; margin-bottom:3px;">
+                            <span>${label}</span>
+                            <span class="tabular-nums">
+                                <span style="color:var(--text-muted);">ทุน ${fmtNum(item.totalAllocatedCost, 0)}</span> →
+                                <span class="text-crimson">ขาย ${fmtNum(item.activeRevenue, 0)} ฿</span>
+                            </span>
+                        </div>
+                        <div style="background:var(--bg-surface-2); border-radius:6px; padding:2px; border:1px solid var(--border-subtle);">
+                            <div style="height:6px; width:${costPct.toFixed(1)}%; background:#64748b; border-radius:4px; margin-bottom:2px;"></div>
+                            <div style="height:7px; width:${revPct.toFixed(1)}%; background:linear-gradient(90deg, #e11d48, #f43f5e); border-radius:4px;"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('svg-bar-container').innerHTML = barsHtml;
+        }
+
+        // =====================================================================
+        // 6. UI RENDERERS (CARDS, KPI, TOUCH TABLES & A4 PRINT SHEET)
+        // =====================================================================
+        function renderSkuCards() {
+            const container = document.getElementById('sku-cards-grid');
+            container.innerHTML = SKU_MODES.map(sku => {
+                const isSelected = sku.code === state.selectedSkuCode;
+                const price = state.skuPrices[sku.code];
+                const wt = state.skuReceivedWeights[sku.code];
+                const estCost = wt * price;
+
+                return `
+                    <div onclick="selectSku('${sku.code}')" class="sku-card ${isSelected ? 'active' : ''}">
+                        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                            <div>
+                                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                                    <span class="sku-code-tag">${sku.code}</span>
+                                    <span class="badge-pill badge-crimson" style="font-size:10px;">+แถมเลือด ${sku.defaultBloodBags} ถุง</span>
+                                </div>
+                                <div style="font-size:13.5px; font-weight:800; margin-top:6px;">${sku.name}</div>
+                                <div style="font-size:11px; color:var(--text-muted); margin-top:2px;">${sku.tag}</div>
+                            </div>
+                            <div style="width:20px; height:20px; border-radius:99px; border:2px solid ${isSelected ? '#e11d48' : 'var(--border-color)'}; background:${isSelected ? '#e11d48' : 'transparent'}; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+                                ${isSelected ? '<span style="width:7px; height:7px; border-radius:99px; background:#fff;"></span>' : ''}
+                            </div>
+                        </div>
+                        <div class="tabular-nums" style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border-subtle); display:flex; justify-content:space-between; font-size:12.5px;">
+                            <span>ทุน: <strong class="text-crimson">${fmtNum(price)}</strong> ฿/กก.</span>
+                            <span><strong>${fmtNum(wt)} กก.</strong> | <strong>${fmtNum(estCost)} ฿</strong></span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderControlPanelsAndKpis(calc) {
+            const {
+                sku, receivedWt, effectiveCarcassSharePct, effectiveOffalSharePct,
+                baseCarcassWeight, baseOffalWeight, carcassCostPool, offalCostPool,
+                bonusBlood, carcassTotals, offalTotals, grandTotals
+            } = calc;
+
+            const recWtInput = document.getElementById('input-received-weight');
+            if (document.activeElement !== recWtInput) recWtInput.value = Number(receivedWt.toFixed(2));
+
+            const buyPriceInput = document.getElementById('input-buy-price');
+            if (document.activeElement !== buyPriceInput) buyPriceInput.value = Number(calc.buyPrice.toFixed(2));
+
+            const splitPanel = document.getElementById('split-ratio-panel');
+            if (sku.includesOffal) {
+                splitPanel.style.display = 'block';
+                document.getElementById('split-weight-summary').textContent =
+                    `ซาก ${fmtNum(baseCarcassWeight)} กก. (${fmtNum(effectiveCarcassSharePct)}%) + หัว/เครื่องใน ${fmtNum(baseOffalWeight)} กก. (${fmtNum(effectiveOffalSharePct)}%)`;
+
+                const cShareEl = document.getElementById('input-carcass-share-pct');
+                const cWtEl = document.getElementById('input-carcass-wt-direct');
+                const oShareEl = document.getElementById('input-offal-share-pct');
+                const oWtEl = document.getElementById('input-offal-wt-direct');
+
+                if (document.activeElement !== cShareEl) cShareEl.value = Number(effectiveCarcassSharePct.toFixed(2));
+                if (document.activeElement !== cWtEl) cWtEl.value = Number(baseCarcassWeight.toFixed(2));
+                if (document.activeElement !== oShareEl) oShareEl.value = Number(effectiveOffalSharePct.toFixed(2));
+                if (document.activeElement !== oWtEl) oWtEl.value = Number(baseOffalWeight.toFixed(2));
+            } else {
+                splitPanel.style.display = 'none';
+            }
+
+            const bagsEl = document.getElementById('input-blood-bags');
+            const bagWtEl = document.getElementById('input-blood-bag-wt');
+            const bagPriceEl = document.getElementById('input-blood-bag-price');
+            if (document.activeElement !== bagsEl) bagsEl.value = bonusBlood.bags;
+            if (document.activeElement !== bagWtEl) bagWtEl.value = Number(bonusBlood.bagWt.toFixed(2));
+            if (document.activeElement !== bagPriceEl) bagPriceEl.value = Number(bonusBlood.bagPrice.toFixed(2));
+
+            document.getElementById('bonus-blood-summary-badge').textContent =
+                `${bonusBlood.bags} ถุง (${fmtNum(bonusBlood.weight)} กก.) • กำไรเพิ่ม +${fmtNum(bonusBlood.activeRevenue)} ฿`;
+
+            // KPIs
+            document.getElementById('kpi-total-weight').textContent = fmtNum(receivedWt);
+            document.getElementById('kpi-weight-sub').textContent =
+                `+ แถมเลือดสดฟรี ${bonusBlood.bags} ถุง (${fmtNum(bonusBlood.weight)} กก.)`;
+
+            document.getElementById('kpi-total-cost').textContent = fmtNum(grandTotals.cost);
+            document.getElementById('kpi-cost-sub').textContent = sku.includesOffal
+                ? `ซาก ${fmtNum(carcassCostPool)} + หัว/เครื่องใน ${fmtNum(offalCostPool)} ฿`
+                : `ซาก ${fmtNum(carcassCostPool)} ฿ (ไม่รวมหัว/เครื่องใน)`;
+
+            document.getElementById('kpi-total-revenue').textContent = fmtNum(grandTotals.activeRevenue);
+            const cutsRev = grandTotals.activeRevenue - bonusBlood.activeRevenue;
+            document.getElementById('kpi-revenue-sub').textContent =
+                `ชิ้นส่วน ${fmtNum(cutsRev)} + เลือดแถม ${fmtNum(bonusBlood.activeRevenue)} ฿`;
+
+            const gp = grandTotals.activeProfit;
+            const gpPct = grandTotals.activeRevenue > 0 ? (gp / grandTotals.activeRevenue) * 100 : 0;
+            const gpEl = document.getElementById('kpi-gross-profit');
+            gpEl.textContent = `${gp >= 0 ? '+' : ''}${fmtNum(gp)}`;
+            gpEl.className = gp >= 0 ? 'text-emerald' : 'text-crimson';
+            document.getElementById('kpi-gp-badge').textContent = `${fmtNum(gpPct)}%`;
+            document.getElementById('kpi-profit-sub').textContent =
+                `รวมกำไรเลือดสดแถมฟรี +${fmtNum(bonusBlood.activeProfit)} บาท`;
+
+            const breakeven = grandTotals.sellableWeight > 0 ? grandTotals.cost / grandTotals.sellableWeight : 0;
+            document.getElementById('kpi-breakeven').textContent = fmtNum(breakeven);
+            document.getElementById('kpi-breakeven-sub').textContent =
+                `ขายได้จริง ${fmtNum(grandTotals.sellableWeight)} กก. (รวมเลือดแถม)`;
+
+            // Validation Banner
+            const valBanner = document.getElementById('validation-banner');
+            const btnBalOffal = document.getElementById('btn-balance-offal');
+            const carcassDiff = carcassTotals.pctOfCarcass - 100;
+            const offalDiff = sku.includesOffal ? (offalTotals.pctOfOffal - 100) : 0;
+
+            if (Math.abs(carcassDiff) > 0.02 || Math.abs(offalDiff) > 0.02) {
+                valBanner.style.display = 'flex';
+                let msgs = [];
+                if (Math.abs(carcassDiff) > 0.02) msgs.push(`เนื้อซาก = ${fmtNum(carcassTotals.pctOfCarcass)}%`);
+                if (Math.abs(offalDiff) > 0.02) msgs.push(`หัว/เครื่องใน = ${fmtNum(offalTotals.pctOfOffal)}%`);
+                document.getElementById('validation-message').textContent = msgs.join(' | ');
+                btnBalOffal.style.display = sku.includesOffal ? 'inline-flex' : 'none';
+            } else {
+                valBanner.style.display = 'none';
+            }
+
+            // Segmented Buttons
+            ['wholesale', 'retail', 'custom'].forEach(m => {
+                const btn = document.getElementById(`mode-btn-${m}`);
+                btn.classList.toggle('active', state.activePriceMode === m);
+            });
+
+            // Grand Summary Footer
+            document.getElementById('grand-summary-desc').textContent =
+                `รหัส ${sku.code}: ${sku.name} • น้ำหนักรับจริงหลังเชือด ${fmtNum(receivedWt)} กก. + แถมเลือดสด ${bonusBlood.bags} ถุง (${fmtNum(bonusBlood.weight)} กก.)`;
+            document.getElementById('grand-weight').textContent = `${fmtNum(receivedWt)} + ${fmtNum(bonusBlood.weight)} กก.`;
+            document.getElementById('grand-cost').textContent = `${fmtNum(grandTotals.cost)} ฿`;
+            document.getElementById('grand-rev-wholesale').textContent = fmtNum(grandTotals.wsRevenue);
+            document.getElementById('grand-rev-retail').textContent = fmtNum(grandTotals.rtRevenue);
+            document.getElementById('grand-gp-wholesale').textContent = fmtNum(grandTotals.wsRevenue - grandTotals.cost);
+            document.getElementById('grand-gp-retail').textContent = fmtNum(grandTotals.rtRevenue - grandTotals.cost);
+        }
+
+        function renderCarcassTable(calc) {
+            const tbody = document.getElementById('carcass-table-body');
+            const tfoot = document.getElementById('carcass-table-foot');
+            const { computedCarcass, carcassTotals } = calc;
+
+            const badge = document.getElementById('carcass-total-badge');
+            const isBalanced = Math.abs(carcassTotals.pctOfCarcass - 100) <= 0.02;
+            badge.textContent = `${fmtNum(carcassTotals.pctOfCarcass)}% ซาก | ${fmtNum(carcassTotals.weight)} กก.`;
+            badge.className = `badge-pill tabular-nums ${isBalanced ? 'badge-offline' : 'badge-crimson'}`;
+
+            tbody.innerHTML = computedCarcass.map((item, idx) => {
+                const profitClass = item.activeProfit > 0.01 ? 'text-emerald' : (item.activeProfit < -0.01 ? 'text-crimson' : '');
+                return `
+                    <tr>
+                        <td style="padding-left:18px;">
+                            <input type="text" value="${item.name}" onchange="updateCutField('carcass', ${idx}, 'name', this.value)" class="name-input">
+                        </td>
+                        <td class="text-right tabular-nums">
+                            <div class="cell-stepper">
+                                <button type="button" class="cell-step-btn" onclick="stepCutPct('carcass', ${idx}, -0.25)">−</button>
+                                <input type="number" inputmode="decimal" step="0.01" value="${Number(item.pctOfCarcass.toFixed(2))}" onchange="updateCarcassPct(${idx}, this.value)" class="cell-input">
+                                <button type="button" class="cell-step-btn" onclick="stepCutPct('carcass', ${idx}, 0.25)">+</button>
+                            </div>
+                        </td>
+                        <td class="text-right tabular-nums" style="font-size:12px; color:var(--text-muted);">${fmtNum(item.pctOfReceived)}%</td>
+                        <td class="text-right tabular-nums">
+                            <div class="cell-stepper">
+                                <button type="button" class="cell-step-btn" onclick="stepCutWeight('carcass', ${idx}, -0.1)">−</button>
+                                <input type="number" inputmode="decimal" step="0.05" value="${Number(item.weight.toFixed(2))}" onchange="updateCarcassWeight(${idx}, this.value)" class="cell-input">
+                                <button type="button" class="cell-step-btn" onclick="stepCutWeight('carcass', ${idx}, 0.1)">+</button>
+                            </div>
+                        </td>
+                        <td class="text-right tabular-nums">
+                            <input type="number" inputmode="decimal" step="1" value="${item.relWeight}" onchange="updateCutField('carcass', ${idx}, 'relWeight', parseFloat(this.value) || 0)"
+                                style="width:62px; height:38px; border-radius:9px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-weight:700; text-align:right; padding:0 6px;">
+                        </td>
+                        <td class="text-right tabular-nums" style="font-weight:700;">${fmtNum(item.allocatedCostPerKg)}</td>
+                        <td class="text-right tabular-nums text-sky" style="font-weight:800;">${fmtNum(item.wholesalePrice)}</td>
+                        <td class="text-right tabular-nums text-emerald" style="font-weight:800;">${fmtNum(item.retailPrice)}</td>
+                        <td class="text-right tabular-nums">
+                            <input type="number" inputmode="decimal" step="1" placeholder="${fmtNum(item.wholesalePrice)}"
+                                value="${item.hasCustom ? item.customPrice : ''}"
+                                onchange="updateCustomPrice('carcass', ${idx}, this.value)"
+                                style="width:82px; height:40px; border-radius:10px; border:1.5px solid rgba(225,29,72,0.4); background:var(--crimson-soft); color:var(--crimson-500); font-weight:800; text-align:right; padding:0 8px;">
+                        </td>
+                        <td class="text-right tabular-nums ${profitClass}" style="font-weight:800; font-size:12px;">
+                            <div>${item.activeProfit >= 0 ? '+' : ''}${fmtNum(item.activeProfit)} ฿</div>
+                            <div style="font-size:10.5px; opacity:0.85;">${fmtNum(item.activeMarginPct, 1)}%</div>
+                        </td>
+                        <td class="text-center">
+                            <button type="button" onclick="deleteRow('carcass', ${idx})" class="btn-sm-touch" style="padding:0 10px; color:var(--crimson-500);">✕</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const gpPct = carcassTotals.activeRevenue > 0 ? (carcassTotals.activeProfit / carcassTotals.activeRevenue) * 100 : 0;
+            tfoot.innerHTML = `
+                <tr>
+                    <td style="padding-left:18px;">รวมชิ้นส่วนเนื้อซากทั้งหมด</td>
+                    <td class="text-right ${isBalanced ? 'text-emerald' : 'text-amber'}">${fmtNum(carcassTotals.pctOfCarcass)}%</td>
+                    <td class="text-right" style="color:var(--text-muted);">${fmtNum(carcassTotals.pctOfReceived)}%</td>
+                    <td class="text-right">${fmtNum(carcassTotals.weight)} กก.</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">${fmtNum(carcassTotals.cost)} ฿</td>
+                    <td class="text-right text-sky">${fmtNum(carcassTotals.wsRevenue)} ฿</td>
+                    <td class="text-right text-emerald">${fmtNum(carcassTotals.rtRevenue)} ฿</td>
+                    <td class="text-right text-crimson">${fmtNum(carcassTotals.activeRevenue)} ฿</td>
+                    <td class="text-right text-emerald">+${fmtNum(carcassTotals.activeProfit)} ฿ (${fmtNum(gpPct, 1)}%)</td>
+                    <td></td>
+                </tr>
+            `;
+        }
+
+        function renderOffalTable(calc) {
+            const tbody = document.getElementById('offal-table-body');
+            const tfoot = document.getElementById('offal-table-foot');
+            const statusPill = document.getElementById('offal-status-pill');
+            const badge = document.getElementById('offal-total-badge');
+            const poolInput = document.getElementById('input-offal-pool-cost');
+
+            const { sku, computedOffal, offalTotals, offalCostPool, bonusBlood } = calc;
+
+            if (document.activeElement !== poolInput) {
+                poolInput.value = Number(offalCostPool.toFixed(2));
+            }
+
+            if (!sku.includesOffal) {
+                statusPill.style.display = 'inline-flex';
+                badge.textContent = `0.00 กก. + เลือดแถม ${fmtNum(bonusBlood.weight)} กก.`;
+            } else {
+                statusPill.style.display = 'none';
+                badge.textContent = `${fmtNum(offalTotals.pctOfOffal)}% หมวด | ${fmtNum(offalTotals.weight)} กก. + เลือดแถม ${fmtNum(bonusBlood.weight)} กก.`;
+            }
+
+            const offalRowsHtml = computedOffal.map((item, idx) => {
+                const profitClass = item.activeProfit > 0.01 ? 'text-emerald' : (item.activeProfit < -0.01 ? 'text-crimson' : '');
+                const disAttr = !sku.includesOffal ? 'disabled' : '';
+                return `
+                    <tr style="${!sku.includesOffal ? 'opacity:0.45;' : ''}">
+                        <td style="padding-left:18px;">
+                            <input type="text" value="${item.name}" onchange="updateCutField('offal', ${idx}, 'name', this.value)" class="name-input">
+                        </td>
+                        <td class="text-right tabular-nums">
+                            <div class="cell-stepper">
+                                <button type="button" ${disAttr} class="cell-step-btn" onclick="stepCutPct('offal', ${idx}, -0.25)">−</button>
+                                <input type="number" inputmode="decimal" step="0.05" ${disAttr} value="${Number(item.pctOfOffal.toFixed(2))}" onchange="updateOffalPct(${idx}, this.value)" class="cell-input">
+                                <button type="button" ${disAttr} class="cell-step-btn" onclick="stepCutPct('offal', ${idx}, 0.25)">+</button>
+                            </div>
+                        </td>
+                        <td class="text-right tabular-nums" style="font-size:12px; color:var(--text-muted);">${fmtNum(item.pctOfReceived)}%</td>
+                        <td class="text-right tabular-nums">
+                            <div class="cell-stepper">
+                                <button type="button" ${disAttr} class="cell-step-btn" onclick="stepCutWeight('offal', ${idx}, -0.1)">−</button>
+                                <input type="number" inputmode="decimal" step="0.05" ${disAttr} value="${Number(item.weight.toFixed(2))}" onchange="updateOffalWeight(${idx}, this.value)" class="cell-input">
+                                <button type="button" ${disAttr} class="cell-step-btn" onclick="stepCutWeight('offal', ${idx}, 0.1)">+</button>
+                            </div>
+                        </td>
+                        <td class="text-right tabular-nums">
+                            <input type="number" inputmode="decimal" step="1" value="${item.relWeight}" onchange="updateCutField('offal', ${idx}, 'relWeight', parseFloat(this.value) || 0)"
+                                style="width:62px; height:38px; border-radius:9px; border:1px solid var(--border-color); background:var(--bg-input); color:var(--text-primary); font-weight:700; text-align:right; padding:0 6px;">
+                        </td>
+                        <td class="text-right tabular-nums" style="font-weight:700;">${fmtNum(item.allocatedCostPerKg)}</td>
+                        <td class="text-right tabular-nums text-sky" style="font-weight:800;">${fmtNum(item.wholesalePrice)}</td>
+                        <td class="text-right tabular-nums text-emerald" style="font-weight:800;">${fmtNum(item.retailPrice)}</td>
+                        <td class="text-right tabular-nums">
+                            <input type="number" inputmode="decimal" step="1" placeholder="${fmtNum(item.wholesalePrice)}"
+                                value="${item.hasCustom ? item.customPrice : ''}"
+                                onchange="updateCustomPrice('offal', ${idx}, this.value)"
+                                style="width:82px; height:40px; border-radius:10px; border:1.5px solid rgba(225,29,72,0.4); background:var(--crimson-soft); color:var(--crimson-500); font-weight:800; text-align:right; padding:0 8px;">
+                        </td>
+                        <td class="text-right tabular-nums ${profitClass}" style="font-weight:800; font-size:12px;">
+                            <div>${item.activeProfit >= 0 ? '+' : ''}${fmtNum(item.activeProfit)} ฿</div>
+                            <div style="font-size:10.5px; opacity:0.85;">${fmtNum(item.activeMarginPct, 1)}%</div>
+                        </td>
+                        <td class="text-center">
+                            <button type="button" onclick="deleteRow('offal', ${idx})" class="btn-sm-touch" style="padding:0 10px; color:var(--crimson-500);">✕</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            const bloodRowHtml = `
+                <tr style="background:var(--crimson-soft);">
+                    <td style="padding-left:18px;">
+                        <span class="badge-pill" style="background:#e11d48; color:#fff; font-size:10px;">BONUS FREE</span>
+                        <strong style="margin-left:6px; color:var(--crimson-500);">เลือดสดแถมฟรี (${bonusBlood.bags} ถุง x ${fmtNum(bonusBlood.bagWt)} กก.)</strong>
+                    </td>
+                    <td class="text-right text-crimson" style="font-weight:800;">ของแถม</td>
+                    <td class="text-right text-crimson" style="font-weight:700;">+ฟรี</td>
+                    <td class="text-right tabular-nums" style="font-weight:800;">${fmtNum(bonusBlood.weight)}</td>
+                    <td class="text-right" style="color:var(--text-muted);">FREE</td>
+                    <td class="text-right tabular-nums text-emerald" style="font-weight:800;">0.00</td>
+                    <td class="text-right tabular-nums text-sky" style="font-weight:800;">${fmtNum(bonusBlood.pricePerKg)}</td>
+                    <td class="text-right tabular-nums text-emerald" style="font-weight:800;">${fmtNum(bonusBlood.pricePerKg)}</td>
+                    <td class="text-right tabular-nums">
+                        <input type="number" inputmode="decimal" step="1" placeholder="${fmtNum(bonusBlood.pricePerKg)}"
+                            value="${bonusBlood.hasCustom ? bonusBlood.customPricePerKg : ''}"
+                            onchange="updateBloodCustomPrice(this.value)"
+                            style="width:82px; height:40px; border-radius:10px; border:1.5px solid rgba(225,29,72,0.5); background:var(--bg-input); color:var(--crimson-500); font-weight:800; text-align:right; padding:0 8px;">
+                    </td>
+                    <td class="text-right tabular-nums text-emerald" style="font-weight:800; font-size:12px;">
+                        <div>+${fmtNum(bonusBlood.activeProfit)} ฿</div>
+                        <div style="font-size:10.5px;">100.0%</div>
+                    </td>
+                    <td class="text-center">🎁</td>
+                </tr>
+            `;
+
+            tbody.innerHTML = offalRowsHtml + bloodRowHtml;
+
+            const combWt = offalTotals.weight + bonusBlood.weight;
+            const combRev = offalTotals.activeRevenue + bonusBlood.activeRevenue;
+            const combProfit = offalTotals.activeProfit + bonusBlood.activeProfit;
+            const combGpPct = combRev > 0 ? (combProfit / combRev) * 100 : 0;
+
+            tfoot.innerHTML = `
+                <tr>
+                    <td style="padding-left:18px;">รวมส่วนหัว เครื่องใน และเลือดสดแถมฟรี</td>
+                    <td class="text-right" style="color:#f97316;">${sku.includesOffal ? fmtNum(offalTotals.pctOfOffal) + '%' : '-'}</td>
+                    <td class="text-right" style="color:var(--text-muted);">${fmtNum(offalTotals.pctOfReceived)}%</td>
+                    <td class="text-right">${fmtNum(combWt)} กก.</td>
+                    <td class="text-right">-</td>
+                    <td class="text-right">${fmtNum(offalTotals.cost)} ฿</td>
+                    <td class="text-right text-sky">${fmtNum(offalTotals.wsRevenue + bonusBlood.wsRevenue)} ฿</td>
+                    <td class="text-right text-emerald">${fmtNum(offalTotals.rtRevenue + bonusBlood.rtRevenue)} ฿</td>
+                    <td class="text-right text-crimson">${fmtNum(combRev)} ฿</td>
+                    <td class="text-right text-emerald">+${fmtNum(combProfit)} ฿ (${fmtNum(combGpPct, 1)}%)</td>
+                    <td></td>
+                </tr>
+            `;
+        }
+
+        function refreshUI() {
+            const calc = calculateAll();
+            renderSkuCards();
+            renderControlPanelsAndKpis(calc);
+            renderCarcassTable(calc);
+            renderOffalTable(calc);
+            renderOfflineSvgCharts(calc);
+            saveAutoState();
+        }
+
+        // =====================================================================
+        // 7. CONCISE 1-PAGE A4 PRINT DOCUMENT ("พิมพ์เอกสาร")
+        // =====================================================================
+        function openPrintPreview() {
+            const calc = calculateAll();
+            const {
+                sku, buyPrice, receivedWt, computedCarcass, computedOffal,
+                bonusBlood, carcassTotals, offalTotals, grandTotals
+            } = calc;
+
+            const nowStr = new Date().toLocaleDateString('th-TH', {
+                year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+            });
+
+            document.getElementById('doc-sku-badge').textContent = `รหัสสินค้า: ${sku.code}`;
+            document.getElementById('doc-sku-name').textContent =
+                `รายการ: ${sku.name} (น้ำหนักสินค้าจริงหลังเชือด ไม่รวมสูญเสียขณะเชือด)`;
+            document.getElementById('doc-print-date').textContent = `วันที่พิมพ์: ${nowStr}`;
+            document.getElementById('doc-buy-basis').textContent =
+                `ทุนซื้อ: ${fmtNum(buyPrice)} บ./กก. | รับจริง: ${fmtNum(receivedWt)} กก.`;
+            document.getElementById('doc-bonus-info').textContent =
+                `ของแถมฟรี: เลือดสด ${bonusBlood.bags} ถุง (${fmtNum(bonusBlood.weight)} กก.)`;
+
+            document.getElementById('doc-kpi-cost').textContent = `${fmtNum(grandTotals.cost)} ฿`;
+            document.getElementById('doc-kpi-cost-note').textContent =
+                `ซื้อ ${fmtNum(receivedWt * buyPrice)} + แฝง ${fmtNum(state.overheadCost)} ฿`;
+
+            document.getElementById('doc-kpi-weight').textContent = `${fmtNum(grandTotals.sellableWeight)} กก.`;
+            document.getElementById('doc-kpi-weight-note').textContent =
+                `ชิ้นส่วนขายได้ ${fmtNum(grandTotals.sellableWeight - bonusBlood.weight)} + เลือดแถม ${fmtNum(bonusBlood.weight)}`;
+
+            const modeMap = {
+                wholesale: `ขายส่ง GP ${fmtNum(state.wholesaleGpPct, 1)}%`,
+                retail: `ขายปลีก GP ${fmtNum(state.retailGpPct, 1)}%`,
+                custom: 'ราคาใช้งานจริง'
+            };
+            document.getElementById('doc-kpi-rev-label').textContent = `ยอดขายรวม (${modeMap[state.activePriceMode]})`;
+            document.getElementById('doc-kpi-rev').textContent = `${fmtNum(grandTotals.activeRevenue)} ฿`;
+            document.getElementById('doc-kpi-rev-alt').textContent =
+                `ส่ง: ${fmtNum(grandTotals.wsRevenue)} | ปลีก: ${fmtNum(grandTotals.rtRevenue)} ฿`;
+
+            const gp = grandTotals.activeProfit;
+            const gpPct = grandTotals.activeRevenue > 0 ? (gp / grandTotals.activeRevenue) * 100 : 0;
+            document.getElementById('doc-kpi-gp').textContent = `${gp >= 0 ? '+' : ''}${fmtNum(gp)} ฿`;
+            document.getElementById('doc-kpi-gp-pct').textContent =
+                `GP ${fmtNum(gpPct)}% (รวมเลือดแถม +${fmtNum(bonusBlood.activeProfit)} ฿)`;
+
+            document.getElementById('doc-carcass-header-sum').textContent =
+                `น้ำหนักเนื้อซาก ${fmtNum(carcassTotals.weight)} กก. (${fmtNum(carcassTotals.pctOfCarcass)}%)`;
+
+            const docCarcassRows = computedCarcass.filter(x => x.weight > 0).map(item => `
+                <tr>
+                    <td>${item.name}</td>
+                    <td class="text-right">${fmtNum(item.pctOfCarcass)}%</td>
+                    <td class="text-right"><strong>${fmtNum(item.weight)}</strong></td>
+                    <td class="text-right">${fmtNum(item.allocatedCostPerKg)}</td>
+                    <td class="text-right" style="color:#0369a1; font-weight:700;">${fmtNum(item.wholesalePrice)}</td>
+                    <td class="text-right" style="color:#047857; font-weight:700;">${fmtNum(item.retailPrice)}</td>
+                    <td class="text-right"><strong>${fmtNum(item.activePrice)}</strong></td>
+                </tr>
+            `).join('');
+
+            const docCarcassFoot = `
+                <tr style="background:#f1f5f9; font-weight:800;">
+                    <td>รวมชิ้นส่วนเนื้อซาก</td>
+                    <td class="text-right">${fmtNum(carcassTotals.pctOfCarcass)}%</td>
+                    <td class="text-right">${fmtNum(carcassTotals.weight)}</td>
+                    <td class="text-right">${fmtNum(carcassTotals.cost)} ฿</td>
+                    <td class="text-right" style="color:#0369a1;">${fmtNum(carcassTotals.wsRevenue)} ฿</td>
+                    <td class="text-right" style="color:#047857;">${fmtNum(carcassTotals.rtRevenue)} ฿</td>
+                    <td class="text-right" style="color:#be123c;">${fmtNum(carcassTotals.activeRevenue)} ฿</td>
+                </tr>
+            `;
+            document.getElementById('doc-carcass-tbody').innerHTML = docCarcassRows + docCarcassFoot;
+
+            document.getElementById('doc-offal-header-sum').textContent = sku.includesOffal
+                ? `หัว/เครื่องใน ${fmtNum(offalTotals.weight)} กก. + เลือดสดแถมฟรี ${fmtNum(bonusBlood.weight)} กก.`
+                : `ไม่รวมหัว/เครื่องใน + เลือดสดแถมฟรี ${bonusBlood.bags} ถุง (${fmtNum(bonusBlood.weight)} กก.)`;
+
+            const docOffalRows = sku.includesOffal
+                ? computedOffal.filter(x => x.weight > 0).map(item => `
+                    <tr>
+                        <td>${item.name}</td>
+                        <td class="text-right">${fmtNum(item.pctOfOffal)}%</td>
+                        <td class="text-right"><strong>${fmtNum(item.weight)}</strong></td>
+                        <td class="text-right">${fmtNum(item.allocatedCostPerKg)}</td>
+                        <td class="text-right" style="color:#0369a1; font-weight:700;">${fmtNum(item.wholesalePrice)}</td>
+                        <td class="text-right" style="color:#047857; font-weight:700;">${fmtNum(item.retailPrice)}</td>
+                        <td class="text-right"><strong>${fmtNum(item.activePrice)}</strong></td>
+                    </tr>
+                `).join('')
+                : '';
+
+            const docBloodRow = `
+                <tr style="background:#fff1f2; font-weight:800; color:#9f1239;">
+                    <td>ของแถม: เลือดสดฟรี (${bonusBlood.bags} ถุง x ${fmtNum(bonusBlood.bagWt)} กก.)</td>
+                    <td class="text-right">แถมฟรี</td>
+                    <td class="text-right">${fmtNum(bonusBlood.weight)}</td>
+                    <td class="text-right" style="color:#047857;">0.00</td>
+                    <td class="text-right" style="color:#0369a1;">${fmtNum(bonusBlood.pricePerKg)}</td>
+                    <td class="text-right" style="color:#047857;">${fmtNum(bonusBlood.pricePerKg)}</td>
+                    <td class="text-right">${fmtNum(bonusBlood.activePricePerKg)}</td>
+                </tr>
+            `;
+
+            const docGrandRow = `
+                <tr style="background:#0f172a; color:#ffffff; font-weight:800;">
+                    <td>รวมสุทธิทั้งชุด (ซาก + หัว/เครื่องใน + เลือดแถม)</td>
+                    <td class="text-right">100%</td>
+                    <td class="text-right">${fmtNum(grandTotals.totalWeightWithBonus)} กก.</td>
+                    <td class="text-right">${fmtNum(grandTotals.cost)} ฿</td>
+                    <td class="text-right" style="color:#7dd3fc;">${fmtNum(grandTotals.wsRevenue)} ฿</td>
+                    <td class="text-right" style="color:#6ee7b7;">${fmtNum(grandTotals.rtRevenue)} ฿</td>
+                    <td class="text-right" style="color:#fcd34d;">${fmtNum(grandTotals.activeRevenue)} ฿</td>
+                </tr>
+            `;
+
+            document.getElementById('doc-offal-tbody').innerHTML = docOffalRows + docBloodRow + docGrandRow;
+            document.getElementById('doc-footer-blood-note').textContent =
+                `• ของแถมเลือดสดฟรี ${bonusBlood.bags} ถุง (${fmtNum(bonusBlood.weight)} กก. @ ${fmtNum(bonusBlood.bagPrice)} บ./ถุง) คิดต้นทุน 0.00 บาท บันทึกเป็นกำไรเพิ่ม +${fmtNum(bonusBlood.activeProfit)} บาท`;
+
+            document.getElementById('print-modal-wrapper').classList.add('open');
+        }
+
+        function closePrintPreview() {
+            document.getElementById('print-modal-wrapper').classList.remove('open');
+        }
+
+        // =====================================================================
+        // 8. TOUCH STEPPERS & INTERACTIVE HANDLERS
+        // =====================================================================
+        function selectSku(code) {
+            state.selectedSkuCode = code;
+            const sku = SKU_MODES.find(s => s.code === code) || SKU_MODES[0];
+            state.offalPoolCostOverride = null;
+            state.bloodBags = sku.defaultBloodBags;
+            if (sku.includesOffal) {
+                state.carcassSharePct = sku.defaultCarcassSharePct;
+            }
+            refreshUI();
+            showToast(`เลือกรหัส ${code}: รับจริง ${fmtNum(state.skuReceivedWeights[code])} กก. (แถมเลือด ${state.bloodBags} ถุง)`);
+        }
+
+        function stepMaster(type, delta) {
+            if (type === 'receivedWt') {
+                const cur = Number(state.skuReceivedWeights[state.selectedSkuCode]) || 100;
+                state.skuReceivedWeights[state.selectedSkuCode] = Math.max(1, Number((cur + delta).toFixed(2)));
+                state.offalPoolCostOverride = null;
+            } else if (type === 'buyPrice') {
+                const cur = Number(state.skuPrices[state.selectedSkuCode]) || 0;
+                state.skuPrices[state.selectedSkuCode] = Math.max(0, Number((cur + delta).toFixed(2)));
+                state.offalPoolCostOverride = null;
+            } else if (type === 'overhead') {
+                state.overheadCost = Math.max(0, Number((state.overheadCost + delta).toFixed(0)));
+                document.getElementById('input-overhead').value = state.overheadCost;
+            } else if (type === 'wsGp') {
+                state.wholesaleGpPct = Math.min(95, Math.max(0, Number((state.wholesaleGpPct + delta).toFixed(1))));
+                document.getElementById('input-wholesale-gp').value = state.wholesaleGpPct;
+            } else if (type === 'rtGp') {
+                state.retailGpPct = Math.min(95, Math.max(0, Number((state.retailGpPct + delta).toFixed(1))));
+                document.getElementById('input-retail-gp').value = state.retailGpPct;
+            }
+            refreshUI();
+        }
+
+        function stepBloodBags(delta) {
+            state.bloodBags = Math.max(0, (Number(state.bloodBags) || 0) + delta);
+            refreshUI();
+        }
+
+        function stepCutPct(category, idx, delta) {
+            if (category === 'carcass') {
+                const cur = Number(state.carcassCuts[idx].pctOfCarcass) || 0;
+                state.carcassCuts[idx].pctOfCarcass = Math.max(0, Number((cur + delta).toFixed(2)));
+            } else {
+                const cur = Number(state.offalCuts[idx].pctOfOffal) || 0;
+                state.offalCuts[idx].pctOfOffal = Math.max(0, Number((cur + delta).toFixed(2)));
+            }
+            refreshUI();
+        }
+
+        function stepCutWeight(category, idx, delta) {
+            const calc = calculateAll();
+            if (category === 'carcass') {
+                const curWt = calc.computedCarcass[idx].weight;
+                const newWt = Math.max(0, Number((curWt + delta).toFixed(2)));
+                state.carcassCuts[idx].pctOfCarcass = calc.baseCarcassWeight > 0 ? (newWt / calc.baseCarcassWeight) * 100 : 0;
+            } else {
+                const curWt = calc.computedOffal[idx].weight;
+                const newWt = Math.max(0, Number((curWt + delta).toFixed(2)));
+                state.offalCuts[idx].pctOfOffal = calc.baseOffalWeight > 0 ? (newWt / calc.baseOffalWeight) * 100 : 0;
+            }
+            refreshUI();
+        }
+
+        function handleReceivedWeightChange() {
+            const val = parseFloat(document.getElementById('input-received-weight').value);
+            if (!isNaN(val) && val > 0) {
+                state.skuReceivedWeights[state.selectedSkuCode] = val;
+                state.offalPoolCostOverride = null;
+                refreshUI();
+            }
+        }
+
+        function handleBuyPriceChange() {
+            const val = parseFloat(document.getElementById('input-buy-price').value);
+            if (!isNaN(val) && val >= 0) {
+                state.skuPrices[state.selectedSkuCode] = val;
+                state.offalPoolCostOverride = null;
+                refreshUI();
+            }
+        }
+
+        function handleSplitShareChange(field, rawVal) {
+            const val = parseFloat(rawVal);
+            if (isNaN(val)) return;
+            const receivedWt = state.skuReceivedWeights[state.selectedSkuCode];
+
+            if (field === 'carcassPct') {
+                state.carcassSharePct = Math.min(99.9, Math.max(0.1, val));
+            } else if (field === 'offalPct') {
+                state.carcassSharePct = 100 - Math.min(99.9, Math.max(0.1, val));
+            } else if (field === 'carcassWt') {
+                const clampedWt = Math.min(receivedWt - 0.1, Math.max(0.1, val));
+                state.carcassSharePct = (clampedWt / receivedWt) * 100;
+            } else if (field === 'offalWt') {
+                const clampedWt = Math.min(receivedWt - 0.1, Math.max(0.1, val));
+                state.carcassSharePct = ((receivedWt - clampedWt) / receivedWt) * 100;
+            }
+            state.offalPoolCostOverride = null;
+            refreshUI();
+        }
+
+        function handleBloodBonusChange() {
+            state.bloodBags = Math.max(0, parseInt(document.getElementById('input-blood-bags').value) || 0);
+            state.bloodBagWeightKg = Math.max(0.01, parseFloat(document.getElementById('input-blood-bag-wt').value) || 1.50);
+            state.bloodBagSellPrice = Math.max(0, parseFloat(document.getElementById('input-blood-bag-price').value) || 0);
+            refreshUI();
+        }
+
+        function updateBloodCustomPrice(val) {
+            state.bloodCustomPricePerKg = val.trim() === '' ? null : Math.max(0, parseFloat(val));
+            if (state.bloodCustomPricePerKg !== null && state.activePriceMode !== 'custom') {
+                state.activePriceMode = 'custom';
+            }
+            refreshUI();
+        }
+
+        function handleMasterParamChange() {
+            state.overheadCost = parseFloat(document.getElementById('input-overhead').value) || 0;
+            state.wholesaleGpPct = parseFloat(document.getElementById('input-wholesale-gp').value) || 0;
+            state.retailGpPct = parseFloat(document.getElementById('input-retail-gp').value) || 0;
+            refreshUI();
+        }
+
+        function handleOffalPoolCostManualChange() {
+            const val = parseFloat(document.getElementById('input-offal-pool-cost').value);
+            if (!isNaN(val) && val >= 0) {
+                state.offalPoolCostOverride = val;
+                refreshUI();
+            }
+        }
+
+        function setActivePriceMode(mode) {
+            state.activePriceMode = mode;
+            refreshUI();
+        }
+
+        function updateCarcassPct(idx, newPctVal) {
+            state.carcassCuts[idx].pctOfCarcass = Math.max(0, parseFloat(newPctVal) || 0);
+            refreshUI();
+        }
+
+        function updateCarcassWeight(idx, newWtVal) {
+            const wt = Math.max(0, parseFloat(newWtVal) || 0);
+            const calc = calculateAll();
+            state.carcassCuts[idx].pctOfCarcass = calc.baseCarcassWeight > 0 ? (wt / calc.baseCarcassWeight) * 100 : 0;
+            refreshUI();
+        }
+
+        function updateOffalPct(idx, newPctVal) {
+            state.offalCuts[idx].pctOfOffal = Math.max(0, parseFloat(newPctVal) || 0);
+            refreshUI();
+        }
+
+        function updateOffalWeight(idx, newWtVal) {
+            const wt = Math.max(0, parseFloat(newWtVal) || 0);
+            const calc = calculateAll();
+            state.offalCuts[idx].pctOfOffal = calc.baseOffalWeight > 0 ? (wt / calc.baseOffalWeight) * 100 : 0;
+            refreshUI();
+        }
+
+        function updateCutField(category, idx, field, value) {
+            if (category === 'carcass') state.carcassCuts[idx][field] = value;
+            else state.offalCuts[idx][field] = value;
+            refreshUI();
+        }
+
+        function updateCustomPrice(category, idx, val) {
+            const parsed = val.trim() === '' ? null : Math.max(0, parseFloat(val));
+            if (category === 'carcass') state.carcassCuts[idx].customPrice = parsed;
+            else state.offalCuts[idx].customPrice = parsed;
+            if (parsed !== null && state.activePriceMode !== 'custom') {
+                state.activePriceMode = 'custom';
+            }
+            refreshUI();
+        }
+
+        function copyRecommendedToCustom(category, type) {
+            const calc = calculateAll();
+            if (category === 'carcass') {
+                calc.computedCarcass.forEach((item, idx) => {
+                    const price = type === 'wholesale' ? item.wholesalePrice : item.retailPrice;
+                    state.carcassCuts[idx].customPrice = Number(price.toFixed(2));
+                });
+            } else {
+                calc.computedOffal.forEach((item, idx) => {
+                    const price = type === 'wholesale' ? item.wholesalePrice : item.retailPrice;
+                    state.offalCuts[idx].customPrice = Number(price.toFixed(2));
+                });
+            }
+            state.activePriceMode = 'custom';
+            refreshUI();
+            showToast(`คัดลอกราคา${type === 'wholesale' ? 'ขายส่ง' : 'ขายปลีก'}ไปยังช่องราคาตั้งเองแล้ว`);
+        }
+
+        function autoBalanceYield(category) {
+            if (category === 'carcass') {
+                const currentSum = state.carcassCuts.reduce((s, x) => s + (Number(x.pctOfCarcass) || 0), 0);
+                if (currentSum <= 0) return;
+                const factor = 100 / currentSum;
+                state.carcassCuts.forEach(item => { item.pctOfCarcass = Number((item.pctOfCarcass * factor).toFixed(4)); });
+                const diff = 100 - state.carcassCuts.reduce((s, x) => s + x.pctOfCarcass, 0);
+                if (Math.abs(diff) > 0) {
+                    const maxItem = state.carcassCuts.reduce((a, b) => a.pctOfCarcass > b.pctOfCarcass ? a : b);
+                    maxItem.pctOfCarcass = Number((maxItem.pctOfCarcass + diff).toFixed(4));
+                }
+                showToast('ปรับสมดุลชิ้นส่วนเนื้อซากให้รวมเท่ากับ 100.00% เรียบร้อย');
+            } else {
+                const currentSum = state.offalCuts.reduce((s, x) => s + (Number(x.pctOfOffal) || 0), 0);
+                if (currentSum <= 0) return;
+                const factor = 100 / currentSum;
+                state.offalCuts.forEach(item => { item.pctOfOffal = Number((item.pctOfOffal * factor).toFixed(2)); });
+                const diff = 100 - state.offalCuts.reduce((s, x) => s + x.pctOfOffal, 0);
+                if (Math.abs(diff) > 0) {
+                    const maxItem = state.offalCuts.reduce((a, b) => a.pctOfOffal > b.pctOfOffal ? a : b);
+                    maxItem.pctOfOffal = Number((maxItem.pctOfOffal + diff).toFixed(2));
+                }
+                showToast('ปรับสมดุลส่วนหัวและเครื่องในให้รวมเท่ากับ 100.00% เรียบร้อย');
+            }
+            refreshUI();
+        }
+
+        function addNewRow(category) {
+            if (category === 'carcass') {
+                state.carcassCuts.push({ id: 'c_' + Date.now(), name: 'ชิ้นส่วนเนื้อซากเพิ่มเติม', pctOfCarcass: 0.00, relWeight: 100.00, customPrice: null });
+            } else {
+                state.offalCuts.push({ id: 'o_' + Date.now(), name: 'เครื่องใน / ชิ้นส่วนหัวเพิ่มเติม', pctOfOffal: 0.00, relWeight: 70.00, customPrice: null });
+            }
+            refreshUI();
+            showToast('เพิ่มรายการใหม่เรียบร้อย');
+        }
+
+        function deleteRow(category, idx) {
+            if (category === 'carcass') {
+                if (state.carcassCuts.length <= 1) return;
+                state.carcassCuts.splice(idx, 1);
+            } else {
+                if (state.offalCuts.length <= 1) return;
+                state.offalCuts.splice(idx, 1);
+            }
+            refreshUI();
+            showToast('ลบรายการเรียบร้อย');
+        }
+
+        function resetAllToDefault() {
+            state = getInitialDefaultState();
+            document.getElementById('input-overhead').value = '0';
+            document.getElementById('input-wholesale-gp').value = '15.0';
+            document.getElementById('input-retail-gp').value = '22.0';
+            refreshUI();
+            showToast('รีเซ็ตข้อมูลกลับเป็นค่าเริ่มต้นทั้งหมดแล้ว');
+        }
+
+        // =====================================================================
+        // 9. MODALS, PRESETS, JSON BACKUP/RESTORE & CSV EXPORT
+        // =====================================================================
+        function toggleTheme() {
+            document.documentElement.classList.toggle('dark');
+            refreshUI();
+        }
+
+        function showToast(msg) {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            el.className = 'toast-item';
+            el.innerHTML = `<span style="width:8px; height:8px; border-radius:99px; background:#10b981;"></span><span>${msg}</span>`;
+            container.appendChild(el);
+            setTimeout(() => { el.remove(); }, 2800);
+        }
+
+        function openInstallModal() {
+            document.getElementById('install-modal').classList.add('open');
+        }
+        function closeInstallModal() {
+            document.getElementById('install-modal').classList.remove('open');
+        }
+
+        function openPresetModal() {
+            renderPresetList();
+            document.getElementById('preset-modal').classList.add('open');
+        }
+        function closePresetModal() {
+            document.getElementById('preset-modal').classList.remove('open');
+        }
+
+        function renderPresetList() {
+            const box = document.getElementById('preset-list-box');
+            const presets = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || '{}');
+            const names = Object.keys(presets);
+            if (names.length === 0) {
+                box.innerHTML = `<div style="font-size:12.5px; color:var(--text-muted); padding:10px; text-align:center; border:1px dashed var(--border-color); border-radius:10px;">ยังไม่มี Preset ที่บันทึกไว้ในเครื่อง iPad</div>`;
+                return;
+            }
+            box.innerHTML = names.map(name => `
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 12px; border-radius:10px; background:var(--bg-surface-2); border:1px solid var(--border-subtle);">
+                    <span style="font-size:13px; font-weight:700;">${name}</span>
+                    <div style="display:flex; gap:6px;">
+                        <button type="button" onclick="loadSavedPreset('${name.replace(/'/g, "\\'")}')" class="btn-sm-touch text-emerald">โหลด</button>
+                        <button type="button" onclick="deleteSavedPreset('${name.replace(/'/g, "\\'")}')" class="btn-sm-touch text-crimson">ลบ</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function confirmSavePreset() {
+            const name = document.getElementById('preset-name-input').value.trim();
+            if (!name) {
+                showToast('กรุณาระบุชื่อ Preset ก่อนบันทึก');
+                return;
+            }
+            const presets = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || '{}');
+            presets[name] = JSON.parse(JSON.stringify(state));
+            localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets));
+            document.getElementById('preset-name-input').value = '';
+            renderPresetList();
+            showToast(`บันทึก Preset "${name}" ลงในเครื่อง iPad แล้ว`);
+        }
+
+        function loadSavedPreset(name) {
+            const presets = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || '{}');
+            if (presets[name]) {
+                state = JSON.parse(JSON.stringify(presets[name]));
+                document.getElementById('input-overhead').value = state.overheadCost;
+                document.getElementById('input-wholesale-gp').value = state.wholesaleGpPct;
+                document.getElementById('input-retail-gp').value = state.retailGpPct;
+                refreshUI();
+                closePresetModal();
+                showToast(`โหลดข้อมูล "${name}" สำเร็จ`);
+            }
+        }
+
+        function deleteSavedPreset(name) {
+            const presets = JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || '{}');
+            delete presets[name];
+            localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(presets));
+            renderPresetList();
+            showToast(`ลบ Preset "${name}" แล้ว`);
+        }
+
+        function exportJsonBackup() {
+            const backupPayload = {
+                app: 'Pork Yield Pro iPad PWA',
+                exportedAt: new Date().toISOString(),
+                currentState: state,
+                savedPresets: JSON.parse(localStorage.getItem(PRESET_STORAGE_KEY) || '{}')
+            };
+            const blob = new Blob([JSON.stringify(backupPayload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `PorkYieldPro_iPad_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('ส่งออกไฟล์ JSON Backup เรียบร้อยแล้ว');
+        }
+
+        function importJsonBackup(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.currentState && parsed.currentState.carcassCuts) {
+                        state = { ...getInitialDefaultState(), ...parsed.currentState };
+                    }
+                    if (parsed.savedPresets) {
+                        localStorage.setItem(PRESET_STORAGE_KEY, JSON.stringify(parsed.savedPresets));
+                    }
+                    document.getElementById('input-overhead').value = state.overheadCost;
+                    document.getElementById('input-wholesale-gp').value = state.wholesaleGpPct;
+                    document.getElementById('input-retail-gp').value = state.retailGpPct;
+                    refreshUI();
+                    renderPresetList();
+                    showToast('นำเข้าข้อมูล JSON Backup สำเร็จ!');
+                } catch (err) {
+                    showToast('ไฟล์ JSON ไม่ถูกต้อง');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function exportCSV() {
+            const calc = calculateAll();
+            const rows = [
+                ['รายงานคำนวณ Yield น้ำหนักสินค้าจริงหลังเชือดและราคาขายรายชิ้นส่วน'],
+                [`รหัสสินค้า: ${calc.sku.code}`, `รายการ: ${calc.sku.name}`, `น้ำหนักรับจริงหลังเชือด: ${calc.receivedWt} กก.`, `ราคาทุนซื้อ: ${calc.buyPrice} บาท/กก.`, `ของแถมเลือดสด: ${calc.bonusBlood.bags} ถุง (${calc.bonusBlood.weight} กก.)`],
+                [],
+                ['หมวดหมู่', 'รายการชิ้นส่วน', '% ในหมวด', '% เทียบรับเข้า', 'น้ำหนัก (กก.)', 'ดัชนีตลาด', 'ทุนปันส่วน (บาท/กก.)', `ขายส่ง GP ${state.wholesaleGpPct}%`, `ขายปลีก GP ${state.retailGpPct}%`, 'ราคาตั้งเอง', 'ยอดขายรวม (บาท)', 'กำไรขั้นต้น (บาท)']
+            ];
+
+            calc.computedCarcass.forEach(item => {
+                rows.push([
+                    'เนื้อซาก', item.name, item.pctOfCarcass.toFixed(4), item.pctOfReceived.toFixed(2),
+                    item.weight.toFixed(2), item.relWeight.toFixed(2), item.allocatedCostPerKg.toFixed(2),
+                    item.wholesalePrice.toFixed(2), item.retailPrice.toFixed(2),
+                    item.hasCustom ? item.customPrice.toFixed(2) : '-',
+                    item.activeRevenue.toFixed(2), item.activeProfit.toFixed(2)
+                ]);
+            });
+
+            rows.push([]);
+            calc.computedOffal.forEach(item => {
+                rows.push([
+                    'หัวและเครื่องใน', item.name, item.pctOfOffal.toFixed(2), item.pctOfReceived.toFixed(2),
+                    item.weight.toFixed(2), item.relWeight.toFixed(2), item.allocatedCostPerKg.toFixed(2),
+                    item.wholesalePrice.toFixed(2), item.retailPrice.toFixed(2),
+                    item.hasCustom ? item.customPrice.toFixed(2) : '-',
+                    item.activeRevenue.toFixed(2), item.activeProfit.toFixed(2)
+                ]);
+            });
+
+            rows.push([
+                'ของแถมฟรี', `เลือดสดแถมฟรี (${calc.bonusBlood.bags} ถุง x ${calc.bonusBlood.bagWt} กก.)`,
+                'แถมฟรี', '-', calc.bonusBlood.weight.toFixed(2), 'FREE', '0.00',
+                calc.bonusBlood.pricePerKg.toFixed(2), calc.bonusBlood.pricePerKg.toFixed(2),
+                calc.bonusBlood.hasCustom ? calc.bonusBlood.customPricePerKg.toFixed(2) : '-',
+                calc.bonusBlood.activeRevenue.toFixed(2), calc.bonusBlood.activeProfit.toFixed(2)
+            ]);
+
+            const csvContent = '\uFEFF' + rows.map(e => e.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `Pork_Yield_Pro_${calc.sku.code}_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+            showToast('ส่งออกไฟล์ CSV เรียบร้อยแล้ว');
+        }
+
+        // =====================================================================
+        // 10. INITIALIZATION
+        // =====================================================================
+        window.addEventListener('DOMContentLoaded', () => {
+            initPwaCapabilities();
+            loadAutoSavedState();
+            document.getElementById('input-overhead').value = state.overheadCost;
+            document.getElementById('input-wholesale-gp').value = state.wholesaleGpPct;
+            document.getElementById('input-retail-gp').value = state.retailGpPct;
+            refreshUI();
+        });
+    </script>
+</body>
+</html>
